@@ -1,6 +1,7 @@
 import './load-env'
 import { Pool } from '@neondatabase/serverless'
 import { COMPONENTS, CONTENT_COLLECTION_ROUTES } from '@/lib/cms/components'
+import { assertDatabaseTargetsConfirmed } from '@/lib/db-target-safety'
 
 type RegistryRow = Record<string, unknown>
 

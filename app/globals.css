@@ -7846,3 +7846,52 @@ html[data-mode='dark'] .sf-main .cms-typography-scope {
     font-size: .72rem;
   }
 }
+
+
+/* Per-section and per-card CMS typography. These scopes are also used on the
+   exact heading/body node so editors can style a single text block without
+   affecting sibling cards or surrounding page content. */
+.sf-main .cms-typography-scope {
+  --sf-cms-heading-font-family: var(--sf-cms-heading-font-family-light, var(--sf-content-font-display, var(--sf-font-display, var(--sf-display))));
+  --sf-cms-heading-font-weight: var(--sf-cms-heading-font-weight-light, var(--sf-content-heading-weight, var(--sf-fw-head, 700)));
+  --sf-cms-h1-size: var(--sf-cms-h1-size-light, var(--sf-fs-h1));
+  --sf-cms-h2-size: var(--sf-cms-h2-size-light, var(--sf-fs-h2));
+  --sf-cms-h3-size: var(--sf-cms-h3-size-light, var(--sf-fs-h3));
+  --sf-cms-h4-size: var(--sf-cms-h4-size-light, 1.05rem);
+  --sf-cms-h5-size: var(--sf-cms-h5-size-light, 1rem);
+  --sf-cms-h6-size: var(--sf-cms-h6-size-light, .9rem);
+}
+html[data-mode='dark'] .sf-main .cms-typography-scope {
+  --sf-cms-heading-font-family: var(--sf-cms-heading-font-family-dark, var(--sf-cms-heading-font-family-light, var(--sf-content-font-display, var(--sf-font-display, var(--sf-display)))));
+  --sf-cms-heading-font-weight: var(--sf-cms-heading-font-weight-dark, var(--sf-cms-heading-font-weight-light, var(--sf-content-heading-weight, var(--sf-fw-head, 700))));
+  --sf-cms-h1-size: var(--sf-cms-h1-size-dark, var(--sf-cms-h1-size-light, var(--sf-fs-h1)));
+  --sf-cms-h2-size: var(--sf-cms-h2-size-dark, var(--sf-cms-h2-size-light, var(--sf-fs-h2)));
+  --sf-cms-h3-size: var(--sf-cms-h3-size-dark, var(--sf-cms-h3-size-light, var(--sf-fs-h3)));
+  --sf-cms-h4-size: var(--sf-cms-h4-size-dark, var(--sf-cms-h4-size-light, 1.05rem));
+  --sf-cms-h5-size: var(--sf-cms-h5-size-dark, var(--sf-cms-h5-size-light, 1rem));
+  --sf-cms-h6-size: var(--sf-cms-h6-size-dark, var(--sf-cms-h6-size-light, .9rem));
+}
+.sf-main .cms-typography-scope--heading {
+  color: var(--sf-cms-heading-color, inherit) !important;
+  font-family: var(--sf-cms-heading-font-family, var(--sf-cms-font-family, inherit)) !important;
+  font-weight: var(--sf-cms-heading-font-weight, var(--sf-cms-font-weight, inherit)) !important;
+  letter-spacing: var(--sf-cms-letter-spacing, inherit) !important;
+}
+.sf-main .cms-typography-scope--heading:is(h1,.sf-h1) { font-size: var(--sf-cms-h1-size, var(--sf-fs-h1)) !important; }
+.sf-main .cms-typography-scope--heading:is(h2,.sf-h2) { font-size: var(--sf-cms-h2-size, var(--sf-fs-h2)) !important; }
+.sf-main .cms-typography-scope--heading:is(h3,.sf-h3) { font-size: var(--sf-cms-h3-size, var(--sf-fs-h3)) !important; }
+.sf-main .cms-typography-scope--heading:is(h4,.sf-h4) { font-size: var(--sf-cms-h4-size, 1.05rem) !important; }
+.sf-main .cms-typography-scope--heading:is(h5,.sf-h5) { font-size: var(--sf-cms-h5-size, 1rem) !important; }
+.sf-main .cms-typography-scope--heading:is(h6,.sf-h6) { font-size: var(--sf-cms-h6-size, .9rem) !important; }
+.sf-main .cms-typography-scope--text {
+  color: var(--sf-cms-text-color, inherit) !important;
+  font-family: var(--sf-cms-font-family, inherit) !important;
+  font-size: var(--sf-cms-font-size, inherit) !important;
+  font-weight: var(--sf-cms-font-weight, inherit) !important;
+  letter-spacing: var(--sf-cms-letter-spacing, inherit) !important;
+  line-height: var(--sf-cms-line-height, inherit) !important;
+}
+html[data-mode='light'] .sf-main .cms-typography-scope--heading { color: var(--sf-cms-heading-color-light, var(--sf-cms-heading-color, inherit)) !important; }
+html[data-mode='dark'] .sf-main .cms-typography-scope--heading { color: var(--sf-cms-heading-color-dark, var(--sf-cms-heading-color, inherit)) !important; }
+html[data-mode='light'] .sf-main .cms-typography-scope--text { color: var(--sf-cms-text-color-light, var(--sf-cms-text-color, inherit)) !important; }
+html[data-mode='dark'] .sf-main .cms-typography-scope--text { color: var(--sf-cms-text-color-dark, var(--sf-cms-text-color, inherit)) !important; }

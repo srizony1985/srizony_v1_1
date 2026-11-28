@@ -12,6 +12,15 @@ type DriveJsonFile = { id: string; name: string; mimeType?: string; capabilities
 const driveJsonFileCache = new Map<string, { file: DriveJsonFile | null; fetchedAt: number }>()
 const DRIVE_FILE_LOOKUP_TTL_MS = 60_000
 
+/** Validate a Drive JSON filename before using it in a Drive query or URL. */
+function safeDriveName(name: string): string {
+  const value = String(name || '').trim()
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,119}\.json$/.test(value)) {
+    throw new Error(`Invalid Google Drive JSON filename: ${value || '(empty)'}`)
+  }
+  return value
+}
+
 function decodeBase64(value: string, label: string) {
   try { return Buffer.from(value, 'base64').toString('utf8') }
   catch { throw new Error(`Could not decode Base64 ${label}.`) }

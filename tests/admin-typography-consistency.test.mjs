@@ -28,3 +28,12 @@ test('the typography editor exposes CMS component sizing only in the admin inter
     assert.ok(controls.includes(key), `missing CMS component typography key: ${key}`)
   }
 })
+
+test('CMS typography uses direct text scopes for individually styled section and card copy', () => {
+  const css = read('app/globals.css')
+  const heading = read('components/ui/SectionHeading.tsx')
+  assert.match(heading, /cms-typography-scope--heading/)
+  assert.match(heading, /cms-typography-scope--text/)
+  assert.match(css, /\.sf-main \.cms-typography-scope--heading/)
+  assert.match(css, /\.sf-main \.cms-typography-scope--text/)
+})

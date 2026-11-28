@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { BriefcaseBusiness, Eye, FileText, Save, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
@@ -197,22 +197,6 @@ export default function JobsPage() {
     () => (jobs.data ?? []).reduce((total, job) => total + job.newApplications, 0),
     [jobs.data],
   )
-
-  useEffect(() => {
-    if (activeTab !== 'vacancies') return
-
-    const refreshVisibleJobs = () => {
-      if (document.visibilityState === 'visible') void jobs.reload()
-    }
-
-    window.addEventListener('focus', refreshVisibleJobs)
-    const interval = window.setInterval(refreshVisibleJobs, 60_000)
-
-    return () => {
-      window.removeEventListener('focus', refreshVisibleJobs)
-      window.clearInterval(interval)
-    }
-  }, [activeTab, jobs.reload, jobs])
 
   const applicationStatusCounts = useMemo(() => {
     const list = (applications.data ?? []).filter(

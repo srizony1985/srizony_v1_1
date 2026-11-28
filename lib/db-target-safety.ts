@@ -10,10 +10,13 @@ function parseTarget(label: string, raw: string): Target {
 }
 
 export function assertDatabaseTargetsConfirmed() {
-  const configured = [
+  const configuredValues: Array<[label: string, value: string | undefined]> = [
     ['DATABASE_URL', process.env.DATABASE_URL],
     ['BACKUP_DATABASE_URL', process.env.BACKUP_DATABASE_URL],
-  ].flatMap(([label, value]) => value?.trim() ? [parseTarget(label, value.trim())] : [])
+  ]
+  const configured = configuredValues.flatMap(([label, value]) =>
+    value?.trim() ? [parseTarget(label, value.trim())] : [],
+  )
   if (!configured.length) throw new Error('Database operation blocked: set DATABASE_URL and/or BACKUP_DATABASE_URL.')
   console.log('\nSrizony database target confirmation (credentials are not displayed)')
   configured.forEach(({ label, database, host }) => console.log(`  ${label}: database=${database} host=${host}`))

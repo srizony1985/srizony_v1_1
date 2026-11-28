@@ -41,3 +41,12 @@ test('application process visibility is validated and consumed by public job pag
   assert.match(template, /processConfig=\{site\.jobApplicationProcess\}/)
   assert.match(detail, /processConfig\.visible && processConfig\.steps\.some/)
 })
+
+test('vacancy refresh polling is suspended while creating or editing a vacancy', () => {
+  const page = read('app/admin/dashboard/jobs/page.tsx')
+  const lifecycle = read('app/admin/dashboard/_components/LifecycleWorkspace.tsx')
+  assert.doesNotMatch(page, /setInterval|refreshVisibleJobs|useEffect/)
+  assert.match(lifecycle, /if \(editorMode !== null \|\| loading\) return/)
+  assert.match(lifecycle, /window\.setInterval\(refreshWhenIdle, 5 \* 60_000\)/)
+  assert.match(lifecycle, /editorMode === null && document\.visibilityState === 'visible'/)
+})

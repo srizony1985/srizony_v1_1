@@ -30,7 +30,7 @@ export type SectionButtonConfig = {
 export type Section =
   | { type: 'richText'; eyebrow?: Bilingual; heading?: Bilingual; body: Bilingual[]; image?: MediaItem; reverse?: boolean; dataSource?: 'manual' | 'portfolio-about' }
   | { type: 'stats'; eyebrow?: Bilingual; heading?: Bilingual; introBody?: Bilingual; illustrationYear?: string; items: { value: string; label: Bilingual; note?: Bilingual; icon?: IconName | 'home'; illustration?: IllustrationName; image?: MediaItem }[] }
-  | { type: 'cards'; eyebrow?: Bilingual; heading?: Bilingual; variant?: 'default' | 'impact'; dataSource?: 'manual' | 'published-feed'; items: { title: Bilingual; body?: Bilingual; icon?: IconName | 'sprout' | 'store'; image?: MediaItem; illustration?: IllustrationName; href?: string; tag?: Bilingual; chips?: Bilingual[] }[]; columns?: 2 | 3 | 4 }
+  | { type: 'cards'; eyebrow?: Bilingual; heading?: Bilingual; variant?: 'default' | 'impact'; dataSource?: 'manual' | 'published-feed'; items: { title: Bilingual; body?: Bilingual; titleTypography?: CmsTypography; bodyTypography?: CmsTypography; icon?: IconName | 'sprout' | 'store'; image?: MediaItem; illustration?: IllustrationName; href?: string; tag?: Bilingual; chips?: Bilingual[] }[]; columns?: 2 | 3 | 4 }
   | { type: 'gallery'; heading?: Bilingual; items: MediaItem[]; columns?: 2 | 3 | 4 }
   | { type: 'timeline'; heading?: Bilingual; variant?: 'list' | 'journey'; items: { year: string; title: Bilingual; body: Bilingual; details?: Bilingual[] }[] }
   | { type: 'diagram'; heading?: Bilingual; body?: Bilingual; variant: 'sdg' | 'impact' | 'governance' }
@@ -40,7 +40,7 @@ export type Section =
   | { type: 'noticeList'; heading?: Bilingual; autoplay?: boolean; items: { date: string; title: Bilingual; body?: Bilingual; href?: string }[] }
   | { type: 'contact'; heading?: Bilingual; address: Bilingual; phones: string[]; emails: string[]; mapLabel?: Bilingual; locations?: { name: Bilingual; address: Bilingual; mapQuery: string; phone?: string; email?: string; kind?: 'site' | 'branch' | 'footprint' }[] }
   | { type: 'donation'; heading?: Bilingual; body?: Bilingual }
-  | { type: 'carousel'; eyebrow?: Bilingual; heading?: Bilingual; body?: Bilingual; presentation?: 'collection' | 'scroller'; collectionKind?: 'projects' | 'news' | 'success-stories'; dataSource?: 'manual' | 'published-news' | 'published-success-stories'; maxItems?: number; items: { title: Bilingual; body?: Bilingual; image?: MediaItem; href?: string; tag?: Bilingual }[] }
+  | { type: 'carousel'; eyebrow?: Bilingual; heading?: Bilingual; body?: Bilingual; presentation?: 'collection' | 'scroller'; collectionKind?: 'projects' | 'news' | 'success-stories'; dataSource?: 'manual' | 'published-news' | 'published-success-stories'; maxItems?: number; items: { title: Bilingual; body?: Bilingual; titleTypography?: CmsTypography; bodyTypography?: CmsTypography; image?: MediaItem; href?: string; tag?: Bilingual }[] }
   | { type: 'contentFeed'; heading?: Bilingual; components: ContentComponent[]; items: FeedItem[]; columns?: 2 | 3 | 4 }
   | { type: 'reports'; eyebrow?: Bilingual; heading?: Bilingual; body?: Bilingual; items: { title: Bilingual; description?: Bilingual; file?: string; publishedAt?: string; category?: Bilingual }[] }
 
@@ -81,7 +81,7 @@ export type ContentCollectionConfig = {
   showYearFilter?: boolean
 }
 export type CmsTypography = { fontFamily?: 'inherit' | 'system' | 'arial' | 'georgia' | 'times' | 'inter' | 'roboto' | 'noto-sans-bengali'; fontWeight?: 300 | 400 | 500 | 600 | 700 | 800 | 900; fontSize?: number; color?: string; letterSpacing?: number; lineHeight?: number; dark?: Omit<CmsTypography, 'dark'> }
-export type PageSection = Section & { visible?: boolean; dataSource?: 'manual' | 'published-feed' | 'published-news' | 'published-success-stories' | 'portfolio-about'; buttonConfig?: SectionButtonConfig; homeComponent?: LandingComponentKey; sectionId?: string; contentCollection?: ContentCollectionConfig; typography?: CmsTypography }
+export type PageSection = Section & { visible?: boolean; dataSource?: 'manual' | 'published-feed' | 'published-news' | 'published-success-stories' | 'portfolio-about'; buttonConfig?: SectionButtonConfig; homeComponent?: LandingComponentKey; sectionId?: string; contentCollection?: ContentCollectionConfig; typography?: CmsTypography; eyebrowTypography?: CmsTypography; headingTypography?: CmsTypography; bodyTypography?: CmsTypography; mobileLayout?: 'auto' | 'grid' | 'carousel' | 'list'; mobileColumns?: 1 | 2 }
 
 export type PageData = {
   slug: string

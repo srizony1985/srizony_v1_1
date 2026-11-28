@@ -20,7 +20,7 @@ test('Page Builder exposes persisted mobile arrangements and mobile grid columns
   assert.match(builder, /mobileColumns: 1/)
   assert.match(site, /mobileLayout: \['auto', 'grid', 'carousel', 'list'\]/)
   assert.match(site, /mobileColumns: Number\(storedCollection\?\.mobileColumns\) === 2 \? 2 : 1/)
-  assert.match(sectionRenderer, /data-mobile-layout=\{collection\?\.mobileLayout !== 'auto'/)
+  assert.match(sectionRenderer, /data-mobile-layout=\{mobileLayout !== 'auto'/)
   assert.match(sectionRenderer, /mobileColumns=\{collection\?\.mobileColumns \?\? 1\}/)
   assert.match(feedRenderer, /data-mobile-layout=\{mobileLayout !== 'auto'/)
   assert.match(css, /@media \(max-width: 640px\)[\s\S]*data-mobile-layout="carousel"/)

@@ -129,3 +129,14 @@ Key source changes include:
 8. Complete a dependency-installed TypeScript check, lint, production build, browser smoke test, and database-backed integration tests before deployment.
 
 **Important:** this report describes changes in the supplied project copy only. It does not certify that any remote, live, or shared copy has been cleaned, that credentials have been rotated, or that the production deployment is safe to release.
+
+---
+
+## Addendum — 2026-11-28: Page Builder typography, mobile showcase and Jobs refresh
+
+The follow-up issues reported on 2026-11-28 were addressed in `UI_ADMIN_JOBS_FIX_AUDIT.md`.
+
+- Added working light/dark text colour handling and independent typography for section eyebrow, heading, body, and each manual card title/description.
+- Added per-section mobile arrangement and one/two-column controls for manual card, gallery and carousel showcases. Database collection sections retain their existing collection-layout controls.
+- Removed the one-minute Jobs page refresh and paused idle refresh while a vacancy create/edit form is open. Idle refresh now runs every five minutes and on visible-window focus.
+- Validation: 340/340 `.mjs` tests passed; JS/MJS syntax checks passed; TypeScript/TSX parser checks passed for the changed files. Full typecheck/build and live browser/database verification remain open because dependencies are not installed and no live environment was accessed.

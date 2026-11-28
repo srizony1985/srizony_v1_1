@@ -22,8 +22,9 @@ import { BRANCHES } from '@/lib/cms/fallback-gateway'
 import type { Branch } from '@/types/branch'
 import type { IllustrationName } from '@/types/entityType'
 import CmsCardIllustration from '@/components/home/CmsCardIllustration'
-import type { Bilingual, PageData, PageSection, Section, SectionButtonConfig } from '@/types/entityType'
+import type { Bilingual, CmsTypography, PageData, PageSection, Section, SectionButtonConfig } from '@/types/entityType'
 import CmsTypographyEditor from '@/components/admin/CmsTypographyEditor'
+import { normalizeCmsTypography } from '@/lib/cms/typography'
 import { LANDING_COMPONENT_OPTIONS, type LandingComponentKey } from '@/lib/cms/component-policy'
 import { AdminErrorState, AdminSectionTabs, PageLoading, SectionToolbar } from '../_components/AdminCommon'
 import LandingCollectionCardsEditor from '../_components/LandingCollectionCardsEditor'
@@ -295,6 +296,16 @@ function FriendlyListEditor({ section, onChange }: { section: PageSection; onCha
     const next = items.map((item, i) => i === index ? setPath(item, key, value) : item)
     commitItems(next)
   }
+  function updateTypography(index: number, key: 'titleTypography' | 'bodyTypography', value: CmsTypography | undefined) {
+    const next = items.map((item, i) => {
+      if (i !== index) return item
+      const updated = { ...item }
+      if (value) updated[key] = value as unknown as JsonValue
+      else delete updated[key]
+      return updated
+    })
+    commitItems(next)
+  }
   function add() {
     const next = [...items, blankFriendlyItem(activeFields)]
     commitItems(next); setExpanded((current) => [...current, next.length - 1])
@@ -341,6 +352,11 @@ function FriendlyListEditor({ section, onChange }: { section: PageSection; onCha
                       : <label key={field.key} className={FIELD_CLASS}><span>{field.label}</span><NativeSelect value={String(getPath(item, field.key) ?? field.options?.[0]?.value ?? '')} onChange={(e) => update(index, field.key, e.target.value)}>{(field.options ?? []).map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</NativeSelect></label>
                     : <label key={field.key} className={FIELD_CLASS}><span>{field.label}</span><Input type={field.kind === 'date' ? 'date' : 'text'} value={String(getPath(item, field.key) ?? '')} onChange={(e) => update(index, field.key, e.target.value)} placeholder={field.kind === 'url' ? '/projects/example or https://…' : undefined} /></label>)}
           </div>}
+          {isOpen && (section.type === 'cards' || section.type === 'carousel') && <div className="grid min-w-0 gap-3 border-t border-border px-3 pb-3 pt-3">
+            <CmsTypographyEditor value={normalizeCmsTypography(item.titleTypography)} onChange={(value) => updateTypography(index, 'titleTypography', value)} title={`Card ${index + 1} title typography`} />
+            <CmsTypographyEditor value={normalizeCmsTypography(item.bodyTypography)} onChange={(value) => updateTypography(index, 'bodyTypography', value)} title={`Card ${index + 1} description typography`} />
+            <p className="admin-small-note my-0">These settings affect only this card's title or description. Other cards remain unchanged.</p>
+          </div>}
         </div>
       })}
       {!items.length && <div className={EMPTY_STATE_CLASS}>No items yet. Add the first {config.singular} below.</div>}
@@ -360,6 +376,21 @@ function TableRowsEditor({ section, onChange }: { section: PageSection; onChange
     <Button type="button" className={ADD_ROW_CLASS} onClick={() => setHeaders([...headers, blankBi()])}><Plus size={14} /> Add column</Button>
     <div className="cms-friendly-table-rows grid gap-2.5 my-2.5">{rows.map((row, ri) => <fieldset className={ARRAY_FIELDSET_CLASS} key={`row-${ri}`}><legend>Row {ri + 1}</legend><div className="cms-friendly-row-cells grid grid-cols-[repeat(auto-fit,minmax(min(100%,230px),1fr))] gap-3">{headers.map((header, ci) => <div key={`cell-${ri}-${ci}`}><BilingualInputs label={header.en || header.bn || `Column ${ci + 1}`} value={row[ci] ?? blankBi()} onChange={(value) => setCell(ri, ci, value)} /></div>)}</div><div className={`${REPEAT_ACTION_GROUP_CLASS} cms-repeat-actions--single mt-3 w-max max-w-full max-[700px]:w-full`} role="group" aria-label={`Row ${ri + 1} actions`}><Button type="button" size="sm" variant="outline" className={REPEAT_REMOVE_CLASS} onClick={() => onChange({ ...section, rows: rows.filter((_, i) => i !== ri) } as PageSection)}><Trash2 size={14} /><span>Remove row</span></Button></div></fieldset>)}</div>
     <Button type="button" className={ADD_ROW_CLASS} onClick={() => onChange({ ...section, rows: [...rows, headers.map(() => blankBi())] } as PageSection)}><Plus size={14} /> Add row</Button>
+  </fieldset>
+}
+
+function MobileShowcaseSettings({ section, onChange }: { section: PageSection; onChange: (section: PageSection) => void }) {
+  return <fieldset className={ARRAY_FIELDSET_CLASS}>
+    <legend>Mobile showcase layout</legend>
+    <div className={FORM_GRID_CLASS}>
+      <label className={FIELD_CLASS}><span>Mobile arrangement</span><NativeSelect value={section.mobileLayout ?? 'auto'} onChange={(event) => onChange({ ...section, mobileLayout: event.target.value as PageSection['mobileLayout'] })}>
+        <option value="auto">Theme default</option><option value="grid">Grid</option><option value="carousel">Horizontal carousel</option><option value="list">Single-column list</option>
+      </NativeSelect></label>
+      <label className={FIELD_CLASS}><span>Columns on mobile</span><NativeSelect value={String(section.mobileColumns ?? 1)} disabled={(section.mobileLayout ?? 'auto') !== 'grid'} onChange={(event) => onChange({ ...section, mobileColumns: Number(event.target.value) as 1 | 2 })}>
+        <option value="1">1 column</option><option value="2">2 columns</option>
+      </NativeSelect></label>
+    </div>
+    <p className="admin-small-note">Applies below the mobile breakpoint. Existing desktop columns are unchanged.</p>
   </fieldset>
 }
 
@@ -384,6 +415,7 @@ function SectionExtrasEditor({ section, onChange }: { section: PageSection; onCh
         <label className={FIELD_CLASS}><span>Card data source</span><NativeSelect value={section.dataSource ?? 'published-feed'} onChange={(e) => set('dataSource', e.target.value as 'manual' | 'published-feed')}><option value="published-feed">Synchronize from published Enterprise Site Content</option><option value="manual">Use the cards edited above</option></NativeSelect></label>
         <p className="admin-small-note">Manual mode preserves these titles, descriptions, images, illustration choices and routes. Published-feed mode synchronizes from Site Content → Enterprises.</p>
       </fieldset>}
+      {!section.contentCollection?.enabled && <MobileShowcaseSettings section={section} onChange={onChange} />}
       {isMissionStory && <>
         <fieldset className={ARRAY_FIELDSET_CLASS}><legend>Mission, vision & values source</legend>
           <label className={FIELD_CLASS}><span>Card data source</span><NativeSelect value={section.dataSource ?? 'manual'} onChange={(e) => set('dataSource', e.target.value as 'manual' | 'published-feed')}><option value="manual">Use the cards edited above</option><option value="published-feed">Synchronize from Portfolio settings</option></NativeSelect></label>
@@ -393,7 +425,7 @@ function SectionExtrasEditor({ section, onChange }: { section: PageSection; onCh
       </>}
     </>
   }
-  if (section.type === 'gallery') return <fieldset className={ARRAY_FIELDSET_CLASS}><legend>Gallery layout</legend><label className={FIELD_CLASS}><span>Columns (desktop)</span><NativeSelect value={String(section.columns ?? 3)} onChange={(e) => set('columns', Number(e.target.value) as 2 | 3 | 4)}><option value="2">2 columns</option><option value="3">3 columns</option><option value="4">4 columns</option></NativeSelect></label></fieldset>
+  if (section.type === 'gallery') return <><fieldset className={ARRAY_FIELDSET_CLASS}><legend>Gallery layout</legend><label className={FIELD_CLASS}><span>Columns (desktop)</span><NativeSelect value={String(section.columns ?? 3)} onChange={(e) => set('columns', Number(e.target.value) as 2 | 3 | 4)}><option value="2">2 columns</option><option value="3">3 columns</option><option value="4">4 columns</option></NativeSelect></label></fieldset>{!section.contentCollection?.enabled && <MobileShowcaseSettings section={section} onChange={onChange} />}</>
   if (section.type === 'timeline') return <fieldset className={ARRAY_FIELDSET_CLASS}><legend>Timeline layout</legend><label className={FIELD_CLASS}><span>Presentation</span><NativeSelect value={section.variant ?? 'list'} onChange={(e) => set('variant', e.target.value as 'list' | 'journey')}><option value="list">Vertical timeline</option><option value="journey">Journey milestones</option></NativeSelect></label><p className="admin-small-note">Journey presentation places milestones along a connected horizontal sequence on larger screens and stacks them for mobile.</p></fieldset>
   if (section.type === 'carousel') {
     const headingText = (section.heading?.en ?? '').trim().toLowerCase()
@@ -401,12 +433,15 @@ function SectionExtrasEditor({ section, onChange }: { section: PageSection; onCh
     const isSuccessGallery = section.homeComponent === 'successStories' || headingText === 'success stories of srizony' || headingText === 'success story of srizony'
     const isManagedLandingFeed = isNewsRail || isSuccessGallery
     const isHero = section.homeComponent === 'hero'
-    return <fieldset className={ARRAY_FIELDSET_CLASS}><legend>{isNewsRail ? 'News rail settings' : isSuccessGallery ? 'Success stories gallery settings' : 'Carousel collection options'}</legend>
-      {isHero && <p className="admin-small-note">This collection is rendered as the full-width animated homepage hero. Edit each slide image, alternative text, title, description and route here. The existing site-wide hero copy and autoplay configuration remain in effect. Office map pins are managed in the “Our offices across Bangladesh” section.</p>}
-      {isNewsRail && <><p className="admin-small-note">This is the animated News Rail. Add and manage its cards below; each card is a database-managed News record and links to /news/{'{news-slug}'}. Success Stories never appear here.</p><label className={FIELD_CLASS}><span>Maximum cards displayed</span><Input type="number" min={2} max={12} value={String((section as JsonObject).maxItems ?? 8)} onChange={(e) => set('maxItems', Math.max(2, Math.min(12, Number(e.target.value) || 8)))} /></label><LandingCollectionCardsEditor component="news" /></>}
-      {isSuccessGallery && <><p className="admin-small-note">This is the image-first Success Stories Gallery. Add and manage its cards below; published stories with an approved image appear here. Cards show only the image and title and link to /success-stories/{'{story-slug}'}.</p><label className={FIELD_CLASS}><span>Maximum cards displayed</span><Input type="number" min={2} max={12} value={String((section as JsonObject).maxItems ?? 8)} onChange={(e) => set('maxItems', Math.max(2, Math.min(12, Number(e.target.value) || 8)))} /></label><LandingCollectionCardsEditor component="success-story" /></>}
-      {!isManagedLandingFeed && !isHero && <label className={FIELD_CLASS}><span>Presentation</span><NativeSelect value={section.presentation ?? 'collection'} onChange={(e) => set('presentation', e.target.value as 'collection' | 'scroller')}><option value="collection">Collection grid</option><option value="scroller">Animated horizontal scroller</option></NativeSelect></label>}
-    </fieldset>
+    return <>
+      <fieldset className={ARRAY_FIELDSET_CLASS}><legend>{isNewsRail ? 'News rail settings' : isSuccessGallery ? 'Success stories gallery settings' : 'Carousel collection options'}</legend>
+        {isHero && <p className="admin-small-note">This collection is rendered as the full-width animated homepage hero. Edit each slide image, alternative text, title, description and route here. The existing site-wide hero copy and autoplay configuration remain in effect. Office map pins are managed in the “Our offices across Bangladesh” section.</p>}
+        {isNewsRail && <><p className="admin-small-note">This is the animated News Rail. Add and manage its cards below; each card is a database-managed News record and links to /news/{'{news-slug}'}. Success Stories never appear here.</p><label className={FIELD_CLASS}><span>Maximum cards displayed</span><Input type="number" min={2} max={12} value={String((section as JsonObject).maxItems ?? 8)} onChange={(e) => set('maxItems', Math.max(2, Math.min(12, Number(e.target.value) || 8)))} /></label><LandingCollectionCardsEditor component="news" /></>}
+        {isSuccessGallery && <><p className="admin-small-note">This is the image-first Success Stories Gallery. Add and manage its cards below; published stories with an approved image appear here. Cards show only the image and title and link to /success-stories/{'{story-slug}'}.</p><label className={FIELD_CLASS}><span>Maximum cards displayed</span><Input type="number" min={2} max={12} value={String((section as JsonObject).maxItems ?? 8)} onChange={(e) => set('maxItems', Math.max(2, Math.min(12, Number(e.target.value) || 8)))} /></label><LandingCollectionCardsEditor component="success-story" /></>}
+        {!isManagedLandingFeed && !isHero && <label className={FIELD_CLASS}><span>Presentation</span><NativeSelect value={section.presentation ?? 'collection'} onChange={(e) => set('presentation', e.target.value as 'collection' | 'scroller')}><option value="collection">Collection grid</option><option value="scroller">Animated horizontal scroller</option></NativeSelect></label>}
+      </fieldset>
+      {!isManagedLandingFeed && !isHero && !section.contentCollection?.enabled && <MobileShowcaseSettings section={section} onChange={onChange} />}
+    </>
   }
   if (section.type === 'richText') return <fieldset className={ARRAY_FIELDSET_CLASS}><legend>{section.homeComponent === 'locations' ? 'Map section options' : 'Text section options'}</legend>
     {section.homeComponent === 'locations'
@@ -552,7 +587,10 @@ function SectionCard({ section, index, total, pageSlug, isProjectsCatalogSection
       </div>}
       <div id={`${editorId}-panel-typography`} className={SECTION_TAB_PANEL_CLASS} role="tabpanel" aria-labelledby={`${editorId}-tab-typography`} hidden={editorTab !== 'typography'}>
         <CmsTypographyEditor value={section.typography} onChange={(typography) => commonChange('typography', typography)} title="Section typography" />
-        <p className="admin-small-note">The font family, weight, base text size, colour, letter spacing and line height apply to editable text in this section. Individual heading hierarchy remains intact.</p>
+        <CmsTypographyEditor value={section.eyebrowTypography} onChange={(typography) => commonChange('eyebrowTypography', typography)} title="Section eyebrow / label typography" />
+        <CmsTypographyEditor value={section.headingTypography} onChange={(typography) => commonChange('headingTypography', typography)} title="Section heading typography" />
+        <CmsTypographyEditor value={section.bodyTypography} onChange={(typography) => commonChange('bodyTypography', typography)} title="Section body / description typography" />
+        <p className="admin-small-note">Use the section controls for the whole section, or the separate eyebrow, heading and body controls for individual text roles. Card title and description controls are available inside each card item. Text colours are adjusted only as needed for readable contrast in light and dark modes.</p>
       </div>
       <div id={`${editorId}-panel-advanced`} className={SECTION_TAB_PANEL_CLASS} role="tabpanel" aria-labelledby={`${editorId}-tab-advanced`} hidden={editorTab !== 'advanced'}>
         <fieldset className="pb-json-settings mt-3.5 border-t border-sidebar-border pt-3 [&_summary]:text-sm [&_summary]:font-semibold [&_summary]:cursor-pointer [&_summary]:pt-0 pb-2.5"><legend>Advanced technical data</legend><p className="admin-small-note">Use this only for properties not covered by the visual editor. Invalid JSON is rejected before applying changes.</p><Textarea className="pb-json-area font-mono text-sm leading-normal whitespace-pre overflow-auto" rows={12} spellCheck={false} value={rawJson} onChange={(e) => setRawJson(e.target.value)} /><div className="pb-json-foot flex items-center justify-between gap-2.5 mt-2"><small className="cms-slug-taken text-destructive">{jsonError}</small><Button variant="outline" size="sm" onClick={applyJson}>Apply JSON</Button></div></fieldset>

@@ -189,6 +189,25 @@ export default function LifecycleWorkspace({ jobs, loading, error, onRefresh, on
       })
   }, [])
 
+  // Refresh the vacancy list only while the list is idle. In particular, do
+  // not replace the jobs data underneath an unsaved create/edit form.
+  useEffect(() => {
+    if (editorMode !== null || loading) return
+
+    const refreshWhenIdle = () => {
+      if (editorMode === null && document.visibilityState === 'visible') {
+        void onRefresh().catch(() => undefined)
+      }
+    }
+
+    window.addEventListener('focus', refreshWhenIdle)
+    const interval = window.setInterval(refreshWhenIdle, 5 * 60_000)
+    return () => {
+      window.removeEventListener('focus', refreshWhenIdle)
+      window.clearInterval(interval)
+    }
+  }, [editorMode, loading, onRefresh])
+
   useEffect(() => {
     if (!selectedJob || (stage !== 'interview' && stage !== 'processed')) {
       interviewRequestRef.current += 1
