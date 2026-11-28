@@ -2,13 +2,13 @@
 
 import Link from 'next/link'
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
-import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { Lang, PageData } from '@/types/entityType'
 import { useInView } from '@/components/hooks/useInView'
 import Reveal from '@/components/containers/Reveal'
 import Container from '@/components/containers/Container'
 import SafeImage from '@/components/ui/SafeImage'
-import Button from '@/components/ui/ActionButton'
+import SectionActions from '@/components/ui/SectionActions'
 import { plainSectionTitle } from '@/lib/sectionTitle'
 
 type CarouselSection = Extract<PageData['sections'][number], { type: 'carousel' }>
@@ -22,15 +22,6 @@ export default function NewsRail({ page, lang }: { page: PageData; lang: Lang })
   const items = Array.isArray(source?.items) ? source.items.slice(0, maxItems) : []
   const loop = items.length > 1
   const button = source?.buttonConfig
-  const newsHref = '/news'
-  const configuredNewsLabel = button?.label
-  const newsLabel = configuredNewsLabel && /success|story|stories|সাফল্য|গল্প/i.test(`${configuredNewsLabel.en} ${configuredNewsLabel.bn}`)
-    ? { en: 'View all news', bn: 'সব সংবাদ দেখুন' }
-    : configuredNewsLabel ?? { en: 'View all news', bn: 'সব সংবাদ দেখুন' }
-  const newsSecondaryHref = button?.secondaryHref?.startsWith('/news') ? button.secondaryHref : undefined
-  const newsSecondaryLabel = newsSecondaryHref ? button?.secondaryLabel : undefined
-  const showNewsButton = Boolean(button?.visible && (button.mode === 'primary' || button.mode === 'both'))
-  const showNewsSecondaryButton = Boolean(button?.visible && (button.mode === 'secondary' || button.mode === 'both') && newsSecondaryLabel && newsSecondaryHref)
   const viewRef = useRef<HTMLDivElement | null>(null)
   const trackRef = useRef<HTMLDivElement | null>(null)
   const [sectionRef, inView] = useInView<HTMLElement>(0.05, false)
@@ -178,12 +169,12 @@ export default function NewsRail({ page, lang }: { page: PageData; lang: Lang })
                 const image = item.image
                 const hidden = loop && setIndex !== 0
                 const inner = <>
+                  {item.tag && <span className="sf-chip sf-chip--float">{item.tag[lang]}</span>}
                   {image?.src && <SafeImage src={image.src} alt={hidden ? '' : image.alt?.[lang] ?? ''} fill sizes="(max-width: 700px) 70vw, 300px" className="sf-cover" />}
                   <span className="sf-tile-shade" aria-hidden="true" />
                   <div className="sf-tile-text">
-                    {item.tag && <span className="sf-chip sf-chip--float">{item.tag[lang]}</span>}
                     <h3>{item.title[lang]}</h3>
-                    {item.body?.[lang] && <p className="sf-tile-desc">{item.body[lang]}</p>}
+                    {item.body?.[lang] && <p className="hidden sm:sf-tile-desc">{item.body[lang]}</p>}
                   </div>
                 </>
                 const key = `${setIndex}-${i}`
@@ -199,14 +190,7 @@ export default function NewsRail({ page, lang }: { page: PageData; lang: Lang })
       </div> : <Container><div className="sf-news-rail-empty" role="status">{lang === 'en' ? 'News updates will appear here when published.' : 'সংবাদ প্রকাশিত হলে এখানে দেখা যাবে।'}</div></Container>}
       {items.length > 0 && <Container>
         <div className="sf-rail-actions sf-rail-actions--center">
-          <button type="button" className="sf-round-btn" onClick={() => stepBy(-1)} aria-label={lang === 'en' ? 'Previous news' : 'আগের সংবাদ'}><ChevronLeft size={20} /></button>
-          {showNewsButton && newsLabel?.[lang] && <Button href={newsHref} action="route" variant="ghost">
-            {newsLabel[lang]} <ArrowRight size={16} aria-hidden="true" />
-          </Button>}
-          {showNewsSecondaryButton && newsSecondaryHref && newsSecondaryLabel?.[lang] && <Button href={newsSecondaryHref} action={button?.secondaryAction ?? button?.action} variant="outline">
-            {newsSecondaryLabel[lang]} <ArrowRight size={16} aria-hidden="true" />
-          </Button>}
-          <button type="button" className="sf-round-btn" onClick={() => stepBy(1)} aria-label={lang === 'en' ? 'Next news' : 'পরের সংবাদ'}><ChevronRight size={20} /></button>
+          <SectionActions config={button} lang={lang} arrow primaryVariant="ghost" className="sf-rail-configured-actions" />
         </div>
       </Container>}
     </section>

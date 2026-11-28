@@ -148,8 +148,8 @@ export default function SectionContent({ section, page }: { section: Section; pa
       return <section className="sf-block"><div className="sf-cta">
         <div><h2 className="sf-h2 cms-typography-scope cms-typography-scope--heading" style={toCmsTypographyStyle(managedSection.headingTypography) as CSSProperties}>{plainSectionTitle(section.heading[lang])}</h2><p className="cms-typography-scope cms-typography-scope--text" style={toCmsTypographyStyle(managedSection.bodyTypography) as CSSProperties}>{section.body[lang]}</p></div>
         <div className="sf-cta-actions">
-          {showPrimary && primaryLabel && primaryHref && <Button href={primaryHref} action={settings?.action} variant="accent" animated>{primaryLabel[lang]}</Button>}
-          {showSecondary && secondaryLabel && secondaryHref && <Button href={secondaryHref} action={settings?.secondaryAction} variant="outline-light">{secondaryLabel[lang]}</Button>}
+          {showPrimary && primaryLabel && primaryHref && <Button href={primaryHref} action={settings?.action} variant={settings?.primaryVariant ?? 'accent'} animated>{primaryLabel[lang]}</Button>}
+          {showSecondary && secondaryLabel && secondaryHref && <Button href={secondaryHref} action={settings?.secondaryAction} variant={settings?.secondaryVariant ?? 'outline-light'}>{secondaryLabel[lang]}</Button>}
         </div>
       </div></section>
     }

@@ -29,10 +29,10 @@ export default function DonateBanner({ lang, section }: { lang: Lang; section?: 
       <Container className="sf-donate-in">
         <div className="sf-donate-copy"><h2 className="sf-h2">{plainSectionTitle(title)}</h2>{section?.body?.[lang] && <p>{section.body[lang]}</p>}</div>
         <div className="sf-cta-actions">
-          {showPrimary && label && <Button href={href} action={primaryAction} variant="accent" animated className="sf-btn--lg sf-btn--pulse">
+          {showPrimary && label && <Button href={href} action={primaryAction} variant={settings?.primaryVariant ?? 'accent'} animated className="sf-btn--lg sf-btn--pulse">
             <Heart size={18} aria-hidden="true" /> {label}
           </Button>}
-          {showSecondary && secondaryLabel && secondaryHref && <Button href={secondaryHref} action={secondaryAction} variant="outline-light">{secondaryLabel}</Button>}
+          {showSecondary && secondaryLabel && secondaryHref && <Button href={secondaryHref} action={secondaryAction} variant={settings?.secondaryVariant ?? 'outline-light'}>{secondaryLabel}</Button>}
         </div>
       </Container>
     </section>

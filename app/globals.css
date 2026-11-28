@@ -2347,6 +2347,7 @@ html[data-mode="dark"] .sf-fp-leaflet .leaflet-tile-pane{ filter: grayscale(0.5)
 
 /* ── Success stories: compact rail ── */
 .sf-rail-actions{ display: flex; align-items: center; gap: 10px; }
+.sf-rail-actions > .sf-cta-actions{ display: contents; }
 .sf-round-btn{ width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--sf-border); background: var(--sf-card); color:var(--sf-link,var(--sf-primary)); display: grid; place-items: center; cursor: pointer; transition: background .2s, color .2s, transform .2s; }
 .sf-round-btn:hover{ background: var(--sf-primary); color: var(--sf-on-primary); transform: scale(1.08); }
 .sf-rail-wrap{ padding-bottom: 6px; }
@@ -7667,7 +7668,7 @@ html[data-mode='dark'] .sf-main .cms-typography-scope {
 /* Per-section mobile arrangements are stored by the Page Builder. Desktop and
    tablet layouts remain unchanged; these overrides apply only at <=640px. */
 @media (max-width: 640px) {
-  .sf-main :is(.sf-grid, .sf-scroller)[data-mobile-layout="grid"] {
+  .sf-main :is(.sf-grid, .sf-scroller, .sf-areas-grid)[data-mobile-layout="grid"] {
     display: grid !important;
     grid-auto-flow: row !important;
     grid-auto-columns: auto !important;
@@ -7677,7 +7678,7 @@ html[data-mode='dark'] .sf-main .cms-typography-scope {
     scroll-snap-type: none !important;
     padding-bottom: 0;
   }
-  .sf-main :is(.sf-grid, .sf-scroller)[data-mobile-layout="list"] {
+  .sf-main :is(.sf-grid, .sf-scroller, .sf-areas-grid)[data-mobile-layout="list"] {
     display: grid !important;
     grid-auto-flow: row !important;
     grid-auto-columns: auto !important;
@@ -7687,7 +7688,7 @@ html[data-mode='dark'] .sf-main .cms-typography-scope {
     scroll-snap-type: none !important;
     padding-bottom: 0;
   }
-  .sf-main :is(.sf-grid, .sf-scroller)[data-mobile-layout="carousel"] {
+  .sf-main :is(.sf-grid, .sf-scroller, .sf-areas-grid)[data-mobile-layout="carousel"] {
     display: grid !important;
     grid-auto-flow: column !important;
     grid-template-columns: none !important;
@@ -7895,3 +7896,14 @@ html[data-mode='light'] .sf-main .cms-typography-scope--heading { color: var(--s
 html[data-mode='dark'] .sf-main .cms-typography-scope--heading { color: var(--sf-cms-heading-color-dark, var(--sf-cms-heading-color, inherit)) !important; }
 html[data-mode='light'] .sf-main .cms-typography-scope--text { color: var(--sf-cms-text-color-light, var(--sf-cms-text-color, inherit)) !important; }
 html[data-mode='dark'] .sf-main .cms-typography-scope--text { color: var(--sf-cms-text-color-dark, var(--sf-cms-text-color, inherit)) !important; }
+
+/* Light-mode contrast for the Integrated Development Areas hover panel.
+   The section-level CMS typography scope sets heading/body colours with a
+   stronger selector than the card component styles. Reassert the foreground
+   colour on the dark hover panel so both the title and hint remain readable. */
+html[data-mode="light"] .sf-main .sf-areas .sf-area:is(:hover, :focus-visible) .sf-h3 {
+  color: var(--sf-on-primary, #f5fbf7) !important;
+}
+html[data-mode="light"] .sf-main .sf-areas .sf-area:is(:hover, :focus-visible) .sf-area-hint {
+  color: var(--sf-on-primary, #f5fbf7) !important;
+}

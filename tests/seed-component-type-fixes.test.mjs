@@ -19,7 +19,8 @@ test('homepage visual components safely handle optional CMS fields', () => {
   assert.match(locations, /plainSectionTitle\(footprintTitle\?\.\[lang\]\)/)
   assert.doesNotMatch(mission, /<Illustration kind="area"[^>]*label=/)
   assert.match(newsRail, /image\?\.src && <SafeImage src=\{image\.src\}/)
-  assert.match(newsRail, /showNewsSecondaryButton && newsSecondaryHref && newsSecondaryLabel\?\.\[lang\]/)
+  assert.match(newsRail, /<SectionActions config=\{button\}/)
+  assert.doesNotMatch(newsRail, /showNewsSecondaryButton|newsSecondaryHref/)
 })
 
 test('legacy newsFeed identity is part of the canonical landing-component type contract', () => {

@@ -26,6 +26,8 @@ export type SectionButtonConfig = {
   secondaryHref?: string
   action?: 'route' | 'external' | 'anchor'
   secondaryAction?: 'route' | 'external' | 'anchor'
+  primaryVariant?: 'primary' | 'accent' | 'ghost' | 'outline' | 'outline-light'
+  secondaryVariant?: 'primary' | 'accent' | 'ghost' | 'outline' | 'outline-light'
 }
 export type Section =
   | { type: 'richText'; eyebrow?: Bilingual; heading?: Bilingual; body: Bilingual[]; image?: MediaItem; reverse?: boolean; dataSource?: 'manual' | 'portfolio-about' }

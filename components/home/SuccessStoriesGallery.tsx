@@ -4,7 +4,7 @@ import Link from 'next/link'
 import type { Lang, PageData } from '@/types/entityType'
 import Reveal from '@/components/containers/Reveal'
 import SafeImage from '@/components/ui/SafeImage'
-import Button from '@/components/ui/ActionButton'
+import SectionActions from '@/components/ui/SectionActions'
 import { plainSectionTitle } from '@/lib/sectionTitle'
 import Container from '../containers/Container'
 
@@ -24,9 +24,14 @@ export default function SuccessStoriesGallery({ page, lang }: { page: PageData; 
     item.image?.src && item.title?.[lang]?.trim() && item.href?.startsWith('/success-stories/'),
   )).slice(0, maxItems)
 
-  const button = source.buttonConfig
-  const showAll = button?.visible !== false && (button?.mode === 'primary' || button?.mode === 'both')
-  const buttonLabel = button?.label?.[lang] || (lang === 'en' ? 'Explore all success stories' : 'সব সাফল্যের গল্প দেখুন')
+  const button = source.buttonConfig ?? {
+    visible: true,
+    mode: 'primary' as const,
+    label: { en: 'Explore all success stories', bn: 'সব সাফল্যের গল্প দেখুন' },
+    href: '/success-stories',
+    action: 'route' as const,
+    primaryVariant: 'ghost' as const,
+  }
 
   return (
     <section className="sf-section sf-success-gallery" aria-labelledby="sf-success-gallery-title">
@@ -63,11 +68,7 @@ export default function SuccessStoriesGallery({ page, lang }: { page: PageData; 
         </div> : <div className="sf-success-gallery-empty" role="status">
           {lang === 'en' ? 'New success stories will appear here as soon as they are published.' : 'নতুন সাফল্যের গল্প প্রকাশিত হলে এখানে দেখা যাবে।'}
         </div>}
-        {showAll && <div className="sf-success-gallery-actions">
-          <Button href="/success-stories" variant="ghost">
-            {buttonLabel}
-          </Button>
-        </div>}
+        <SectionActions config={button} lang={lang} className="sf-success-gallery-actions" primaryVariant="ghost" />
       </Container>
     </section>
   )

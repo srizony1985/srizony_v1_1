@@ -1,8 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import Button from '@/components/ui/ActionButton'
-import { ArrowRight } from 'lucide-react'
+import SectionActions from '@/components/ui/SectionActions'
 import type { Lang, PageData } from '@/types/entityType'
 import Container from '@/components/containers/Container'
 import Stats from '@/components/ui/Stats'
@@ -25,7 +24,6 @@ export default function GrowthSection({ lang, page }: { lang: Lang; page: PageDa
   })
   const eyebrow = section?.eyebrow ?? GROWTH_INTRO.eyebrow
   const heading = section?.heading ?? GROWTH_INTRO.title
-  const button = section?.buttonConfig
   const ref = useRef<HTMLElement | null>(null)
   useEffect(() => {
     const node = ref.current
@@ -42,26 +40,13 @@ export default function GrowthSection({ lang, page }: { lang: Lang; page: PageDa
     return () => observer.disconnect()
   }, [])
   if (!section || section.visible === false) return null
-  const isSecondaryOnly = button?.mode === 'secondary'
-  const aboutLabel = button?.visible ? (isSecondaryOnly ? (button.secondaryLabel ?? button.label) : button.label) : undefined
-  const aboutHref = button?.visible ? (isSecondaryOnly ? (button.secondaryHref ?? button.href) : button.href) : undefined
-  const aboutAction = button?.visible ? (isSecondaryOnly ? (button.secondaryAction ?? button.action) : button.action) : 'route'
-  const showPrimary = button?.visible && (button.mode === 'primary' || button.mode === 'both')
-  const showSecondary = Boolean(button?.visible && button.mode === 'both' && button.secondaryLabel && button.secondaryHref)
   return (
     <section ref={ref} className="sf-section sf-growth sf-anim" aria-labelledby="sf-growth-title">
       <Container className="sf-growth">
         <GrowthTree lang={lang} page={page}/>
         <div className="sf-growth-copy">
           <Stats items={counters} lang={lang} animated showIcons className="sf-growth-stats" />
-          {button?.visible && <div className="sf-cta-actions">
-            {aboutLabel && aboutHref && (showPrimary || isSecondaryOnly) && <Button href={aboutHref} action={aboutAction} variant={button.mode === 'both' ? 'primary' : button.mode === 'secondary' ? 'outline' : 'ghost'}>
-              {aboutLabel[lang]} <ArrowRight size={16} aria-hidden="true" />
-            </Button>}
-            {showSecondary && button?.secondaryLabel && button.secondaryHref && <Button href={button.secondaryHref} action={button.secondaryAction} variant="outline">
-              {button.secondaryLabel[lang]}
-            </Button>}
-          </div>}
+          <SectionActions config={section.buttonConfig} lang={lang} arrow primaryVariant={section.buttonConfig?.mode === 'primary' ? 'ghost' : 'primary'} className="sf-growth-actions" />
         </div>
       </Container>
     </section>

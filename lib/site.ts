@@ -1331,8 +1331,14 @@ export async function getFooterConfig() {
 }
 
 export function getFallbackGlobal(): PublicGlobal {
+  // `systemData` is also used as a server-side lookup registry and contains the
+  // `imageForSlug` helper. Never spread that helper into a public snapshot:
+  // `getPublicSiteSnapshot()` is passed through the AppShell server/client
+  // boundary, and Next.js correctly rejects functions in Client Component props.
+  const { imageForSlug: _serverOnlyImageForSlug, ...serializableSystemData } = systemData
+  void _serverOnlyImageForSlug
   return {
-    ...systemData,
+    ...serializableSystemData,
     siteIdentity: { ...systemData.siteIdentity, keywords: [...systemData.siteIdentity.keywords] },
     footer: DEFAULT_FOOTER_CONFIG,
     donationInfo: donationInfo.map((item) => ({ ...item, icon: item.id })),

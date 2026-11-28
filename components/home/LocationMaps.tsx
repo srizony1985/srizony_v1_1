@@ -864,18 +864,6 @@ export default function LocationMaps({ page, variant = 'default' }: { page: Page
                 })}
               </div>
 
-              {districtFeatures.length > 0 && (
-                <a
-                  className="sf-fp-boundary-credit"
-                  href="https://www.geoboundaries.org/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={tr('District boundary source: geoBoundaries, CC BY 3.0 IGO', 'জেলা সীমানার উৎস: geoBoundaries, CC BY 3.0 IGO')}
-                >
-                  geoBoundaries · CC BY 3.0 IGO
-                </a>
-              )}
-
               <button type="button" className="sf-fp-reset" onClick={resetView} aria-label={tr('Reset map view', 'মানচিত্র রিসেট করুন')} hidden={mode !== 'map'}>
                 <Compass size={18} />
               </button>

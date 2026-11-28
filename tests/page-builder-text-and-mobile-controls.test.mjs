@@ -23,6 +23,7 @@ test('Page Builder offers per-section text typography and per-card title/descrip
 test('manual card and gallery showcases expose mobile arrangement and mobile columns controls', () => {
   const builder = read('app/admin/dashboard/page-builder/page.tsx')
   const renderer = read('components/pages/SectionContent.tsx')
+  const landingRenderer = read('components/home/DevelopmentAreas.tsx')
   const css = read('app/globals.css')
   assert.match(builder, /Mobile arrangement/)
   assert.match(builder, /Columns on mobile/)
@@ -30,9 +31,17 @@ test('manual card and gallery showcases expose mobile arrangement and mobile col
   assert.match(builder, /Single-column list/)
   assert.match(renderer, /mobileLayout = collection\?\.mobileLayout \?\? managedSection\.mobileLayout/)
   assert.match(renderer, /'--sf-grid-columns-mobile': mobileColumns/)
+  assert.match(landingRenderer, /data-mobile-layout=\{section\?\.mobileLayout/)
+  assert.match(landingRenderer, /'--sf-grid-columns-mobile': section\?\.mobileColumns/)
+  assert.match(css, /\.sf-main :is\(\.sf-grid, \.sf-scroller, \.sf-areas-grid\)\[data-mobile-layout="grid"\]/)
   assert.match(css, /data-mobile-layout="grid"/)
   assert.match(css, /data-mobile-layout="carousel"/)
   assert.match(css, /data-mobile-layout="list"/)
+})
+
+test('special pinned Mission/Vision/Values story does not expose an unsupported card-grid control', () => {
+  const builder = read('app/admin/dashboard/page-builder/page.tsx')
+  assert.match(builder, /!isMissionStory && !section\.contentCollection\?\.enabled && <MobileShowcaseSettings/)
 })
 
 test('dark-mode typography survives normalization and is applied as mode-specific CSS variables', () => {
