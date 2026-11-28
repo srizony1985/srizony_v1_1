@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { assertDatabaseTargetsConfirmed } from './lib/db-target-safety.mjs'
 /** Initialize an empty database from the committed Drizzle migrations. */
 import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
@@ -8,6 +9,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const require = createRequire(import.meta.url)
 const { loadEnvConfig } = require('@next/env')
 loadEnvConfig(root)
+assertDatabaseTargetsConfirmed()
 if (!process.env.DATABASE_URL?.trim()) throw new Error('DATABASE_URL is required.')
 function run(command, args) {
   return new Promise((resolve, reject) => {

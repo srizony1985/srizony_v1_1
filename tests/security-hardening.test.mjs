@@ -99,13 +99,10 @@ test('destructive reset SQL requires explicit per-session and database-name conf
   assert.match(reset, /RAISE EXCEPTION 'Blocked:/)
 })
 
-test('CSP report ingestion is bounded and rate-limited', () => {
+test('CSP reports are discarded without parsing or database work', () => {
   const report = read('app/api/security/csp-report/route.ts')
-  assert.match(report, /enforcePublicRequestLimits/ )
-  assert.match(report, /MAX_REPORT_BYTES = 16_384/)
-  assert.match(report, /readBoundedRequestText\(req, MAX_REPORT_BYTES\)/)
-  assert.match(report, /if \(!limits\.allowed\)[\s\S]*return respondNoContent\(\)/)
-  assert.doesNotMatch(report, /status: 429/)
+  assert.match(report, /return new NextResponse\(null, \{ status: 204/)
+  assert.doesNotMatch(report, /enforcePublicRequestLimits|readBoundedRequestText|db\.|req\.json|req\.text/)
 })
 
 test('public email errors do not disclose internal exception messages', () => {
@@ -127,7 +124,7 @@ test('development CSP allows Next.js/Turbopack eval only in development', () => 
   const report = read('app/api/security/csp-report/route.ts')
   assert.match(config, /process\.env\.NODE_ENV !== 'production' \? \["'unsafe-eval'"\] : \[\]/)
   assert.match(config, /Content-Security-Policy-Report-Only', value: csp/)
-  assert.match(report, /expectedDevelopmentEval/)
-  assert.match(report, /process\.env\.NODE_ENV === 'development'/)
+  assert.doesNotMatch(report, /expectedDevelopmentEval|unsafe-eval/)
+
   assert.match(config, /production CSP never includes unsafe-eval/i)
 })

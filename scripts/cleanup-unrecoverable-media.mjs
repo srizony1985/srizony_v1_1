@@ -3,6 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import { allowedRemoteImageHosts } from './lib/media-source.mjs';
+import { assertDatabaseTargetsConfirmed } from './lib/db-target-safety.mjs';
 import { buildUnrecoverableMediaPlan, getDeleteBlockers, summarizeDeleteEffects } from './lib/media-cleanup.mjs';
 
 const require = createRequire(import.meta.url);
@@ -10,6 +11,7 @@ const { loadEnvConfig } = require('@next/env');
 loadEnvConfig(process.cwd());
 
 const apply = process.argv.includes('--apply');
+if (apply) assertDatabaseTargetsConfirmed();
 const databaseUrl = (process.env.BACKUP_DATABASE_URL || process.env.DATABASE_URL || '').trim();
 if (!databaseUrl) throw new Error('Set BACKUP_DATABASE_URL or DATABASE_URL before running media cleanup.');
 

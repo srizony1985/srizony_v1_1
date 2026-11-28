@@ -4,6 +4,8 @@ import { COMPONENTS, CONTENT_COLLECTION_ROUTES } from '@/lib/cms/components'
 
 type RegistryRow = Record<string, unknown>
 
+assertDatabaseTargetsConfirmed()
+
 const databaseUrl = (process.env.BACKUP_DATABASE_URL || process.env.DATABASE_URL || '').trim()
 if (!databaseUrl) {
   throw new Error('DATABASE_URL or BACKUP_DATABASE_URL is not configured.')

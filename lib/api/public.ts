@@ -15,7 +15,7 @@ export const getSiteSnapshot = (slug: string, signal?: AbortSignal) => request<P
 
 /** Live CMS navigation; this endpoint intentionally bypasses browser and CDN caches. */
 export const getNavigationSnapshot = (signal?: AbortSignal) => request<{ primaryNav: NavItem[]; navGroups: NavGroup[]; ui?: UIContent }>('/api/navigation', { cache: 'no-store', signal })
-export const getWebsiteEssentials = (signal?: AbortSignal) => request<WebsiteEssentials>('/api/website-essentials', { cache: 'no-store', signal })
+export const getWebsiteEssentials = (signal?: AbortSignal) => request<WebsiteEssentials>('/api/website-essentials', { cache: 'default', signal })
 export const getPublicJobApplicationForm = (signal?: AbortSignal) => request<JobApplicationFormConfig>('/api/jobs/application-form', { cache: 'default', signal })
 
 export const startGoogleAuth = (payload: ExternalValue) => request<JsonObject>('/api/auth/start', { method: 'POST', json: payload })

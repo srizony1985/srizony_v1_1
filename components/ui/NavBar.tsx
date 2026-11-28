@@ -135,6 +135,12 @@ export default function NavBar() {
   }
 
   const { ui } = data
+  // Older CMS UI records may contain an empty Bangla translation. Keep the
+  // donate action visible by falling back to the bundled bilingual label.
+  const configuredDonateLabel = ui?.[lang]?.donate
+  const donateLabel = typeof configuredDonateLabel === 'string' && configuredDonateLabel.trim()
+    ? configuredDonateLabel.trim()
+    : tr('Donate Now', 'এখনই দান করুন')
   const portfolioBrand = data.portfolio?.brandIdentity ?? {}
   const brandText = (value: PortfolioText | undefined, fallback: string) => typeof value === 'string' ? value : value?.[lang] || value?.en || value?.bn || fallback
   const brandName = brandText(portfolioBrand.name, tr('Srizony', 'সৃজনী'))
@@ -281,7 +287,7 @@ export default function NavBar() {
             </button>
 
             <Link href="/donate" className="sf-btn sf-btn--accent sf-desktop-donate">
-              <Heart size={15} aria-hidden="true" /> {ui[lang].donate}
+              <Heart size={15} aria-hidden="true" /> {donateLabel}
             </Link>
 
             <button
@@ -310,7 +316,7 @@ export default function NavBar() {
                 </section>
               </nav>
               <div className="sf-drawer-foot">
-                <Link href="/donate" className="sf-btn sf-btn--primary sf-btn--block" onClick={closeAll}><Heart size={16} aria-hidden="true" /> {ui[lang].donate}</Link>
+                <Link href="/donate" className="sf-btn sf-btn--primary sf-btn--block" onClick={closeAll}><Heart size={16} aria-hidden="true" /> {donateLabel}</Link>
               </div>
             </div>
           </>

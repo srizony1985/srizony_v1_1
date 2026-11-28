@@ -16,17 +16,26 @@ test('Google Drive backup command targets the personal-Drive JSON mirror without
   assert.equal(pkg.scripts['backup:production'], 'bash scripts/backup-production.sh');
 });
 
-test('Google Drive mirror updates only pre-created JSON files and never creates new Drive files', async () => {
+test('Google Drive mirror creates immutable versioned snapshots and reuses unchanged files', async () => {
   const drive = await read('scripts/lib/google-drive-json.mjs');
   assert.match(drive, /files\/\$\{encodeURIComponent\(existing\.id\)\}\?uploadType=multipart/);
   assert.match(drive, /method: 'PATCH'/);
   assert.match(drive, /Missing Drive file/);
   assert.match(drive, /capabilities\?\.canEdit === false/);
   assert.match(drive, /application\/vnd\.google-apps\./);
-  assert.doesNotMatch(drive, /UPLOAD_API}\/files\?uploadType=/);
+  assert.match(drive, /createVersionedDriveJsonText/);
+  assert.match(drive, /existing\.appProperties\?\.sha256/);
+  assert.match(drive, /Refusing to overwrite an immutable snapshot/);
+  assert.match(drive, /method: 'POST'/);
   assert.match(drive, /uploadType=resumable/);
   assert.match(drive, /Content-Range/);
   assert.match(drive, /md5Checksum/);
+  const exporter = await read('scripts/backup-google-drive-json.mjs');
+  const reader = await read('lib/google/drive-snapshot.ts');
+  assert.match(exporter, /createVersionedDriveJsonText/);
+  assert.match(exporter, /\.r\$\{revision\}\.\$\{contentSha256\.slice\(0, 12\)\}\.json/);
+  assert.match(exporter, /backup-manifest\.json/);
+  assert.match(reader, /marker\.file/);
 });
 
 test('service-account authentication accepts JSON and individual credential environment variables', async () => {
@@ -172,7 +181,7 @@ test('CMS job form fields are configurable and validated server-side', async () 
   assert.match(migration, /custom_fields JSONB/);
 });
 
-test('public navigation validates migrated typography columns without runtime DDL', async () => {
+test('public navigation assumes the committed typography migration and performs no request-time schema check', async () => {
   const ensure = await read('lib/cms/ensureSchema.ts');
   const site = await read('lib/site.ts');
   const migration = await read('drizzle/0021_navigation_typography.sql');
@@ -180,7 +189,8 @@ test('public navigation validates migrated typography columns without runtime DD
   assert.match(ensure, /typography/);
   assert.match(ensure, /assertRequiredColumns/);
   assert.doesNotMatch(ensure, /CREATE TABLE|ALTER TABLE|DROP TABLE/);
-  assert.match(site, /await ensureNavigationTypographySchema\(\)[\s\S]*?i\.typography/);
+  assert.doesNotMatch(site, /ensureNavigationTypographySchema/);
+  assert.match(site, /i\.typography/);
   assert.match(migration, /ADD COLUMN IF NOT EXISTS typography JSONB/);
 });
 

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { assertDatabaseTargetsConfirmed } from './lib/db-target-safety.mjs'
 import { createRequire } from 'node:module'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -7,6 +8,7 @@ import { Client } from 'pg'
 const require = createRequire(import.meta.url)
 const { loadEnvConfig } = require('@next/env')
 loadEnvConfig(process.cwd())
+assertDatabaseTargetsConfirmed()
 
 const DATASET_PATH = path.join(process.cwd(), 'data', 'ui-demo-content.v1.json')
 const DATASET_ID = 'srizony-ui-demo-2026-11-v1'

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { assertDatabaseTargetsConfirmed } from './lib/db-target-safety.mjs'
 /**
  * Restore validated JSON snapshots from local ./drive-data or the configured Drive folder.
  *
@@ -24,6 +25,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const require = createRequire(import.meta.url)
 const { loadEnvConfig } = require('@next/env')
 loadEnvConfig(root)
+assertDatabaseTargetsConfirmed()
 
 const args = new Set(process.argv.slice(2))
 const local = args.has('--local') || (process.env.NODE_ENV !== 'production' && !args.has('--drive'))
@@ -78,7 +80,7 @@ function orderByForeignKeys(tables, dependencies) {
 }
 
 async function loadSnapshot(table, snapshot, listing) {
-  if (snapshot.file !== `${table}.json`) throw new Error(`Unsafe or unexpected snapshot filename for ${table}.`)
+  if (typeof snapshot.file !== 'string' || !(snapshot.file === `${table}.json` || new RegExp(`^${table.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\.r[0-9]+\\.[a-f0-9]{12}\\.json$`, 'i').test(snapshot.file))) throw new Error(`Unsafe or unexpected snapshot filename for ${table}.`)
   let raw = null
   let doc
   if (local) {

@@ -1,12 +1,14 @@
-# Local drive-data recovery pack
+# Private database export directory
 
-This folder contains a curated restore set prepared from the uploaded legacy `drive-data.zip` for the current 29-migration CMS schema.
+This directory is reserved for temporary local database snapshots and recovery files.
+It is intentionally excluded from Git except for this README. Do not commit exports,
+raw production rows, user records, credential material, audit logs, or uploaded ZIPs.
 
-- `backup-manifest.json` lists ten verified table snapshots (740 rows).
-- Root-level JSON documents are schema-adapted and checksummed for the current database layout.
-- `RECOVERY_REPORT.md` explains transformations, exclusions and data-loss limitations.
-- `legacy-quarantine/` preserves the original uploaded ZIP and all source JSON files. Those originals are not imported automatically.
+The cleaned source archive does not ship a local snapshot manifest or table exports.
+To create a fresh local export, first review the displayed database host and name, then
+run `npm run drive-data:export -- --confirm-target DATABASE@HOST`. When both
+`DATABASE_URL` and `BACKUP_DATABASE_URL` are configured, pass a confirmation token
+for each distinct target.
 
-Run `npm run db:restore:local` to read this folder and restore into `BACKUP_DATABASE_URL` or `DATABASE_URL`. Then run `npm run db:seed:registry` to populate only the CMS component/field registry. Read the project's `LOCAL_DATA_RESTORE.md` first.
-
-These files contain private website content and operational/audit records. Do not commit them to source control or place them in a public directory.
+Full disaster-recovery backups are separate and are not deleted by cleaning this
+working directory. Keep them in the approved restricted backup location.

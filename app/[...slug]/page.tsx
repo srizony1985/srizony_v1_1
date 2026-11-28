@@ -1,8 +1,7 @@
-import { notFound, redirect } from 'next/navigation'
+import { redirect } from 'next/navigation'
 import ContentPage from '@/components/pages/ContentPage'
 import type { Metadata } from 'next'
 import { getCmsMenuIndex, getPublicSiteSnapshot, resolvePagePath } from '@/lib/site'
-import { isNavigationPagePath } from '@/lib/cms/routes'
 
 export const dynamic = 'force-dynamic'
 
@@ -36,8 +35,8 @@ export default async function SlugPage({ params }: { params: Promise<{ slug: str
   const path = '/' + slug.join('/')
   const canonical = resolvePagePath(path)
   if (canonical !== path) redirect(canonical)
-  const snapshot = await getPublicSiteSnapshot(canonical)
-  if (snapshot.notFound || !snapshot.page) notFound()
-  if (!isNavigationPagePath(canonical, snapshot.global) && !snapshot.page.contentComponent) notFound()
+  // The root layout hydrates the initial public snapshot. On client-side route
+  // changes SiteProvider requests only the page payload from /api/site?view=page.
+  // Do not reload the full public snapshot here just to render the same page.
   return <ContentPage slug={canonical} />
 }

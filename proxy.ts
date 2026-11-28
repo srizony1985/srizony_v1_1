@@ -7,6 +7,8 @@ export function proxy(request: NextRequest) {
   return NextResponse.next({ request: { headers } })
 }
 
+// This header is consumed by the root layout for public document-page locale
+// resolution. API requests, Next assets and file-like URLs do not need it.
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
+  matcher: ['/((?!api(?:/|$)|_next/|favicon\\.ico$|robots\\.txt$|sitemap\\.xml$|.*\\.[^/]+$).*)'],
 }

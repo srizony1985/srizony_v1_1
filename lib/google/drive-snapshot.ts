@@ -84,7 +84,8 @@ async function fetchValidatedSnapshot(table: string): Promise<{ rows: JsonObject
   const now = Date.now()
   if (!Number.isFinite(snapshotUpdatedAt) || snapshotUpdatedAt > now + 5 * 60_000 || now - snapshotUpdatedAt > maxSnapshotAgeMs()) return null
 
-  const document = await readDriveJsonWithDigest<DriveTableBackup>(`${table}.json`)
+  const snapshotFile = typeof marker.file === 'string' && /^[a-z][a-z0-9_]{0,62}(?:\.r[0-9]+\.[a-f0-9]{12})?\.json$/i.test(marker.file) && marker.file.startsWith(`${table}.`) ? marker.file : `${table}.json`
+  const document = await readDriveJsonWithDigest<DriveTableBackup>(snapshotFile)
   const backup = document?.value
   if (marker.sha256 && document?.sha256 !== marker.sha256.toLowerCase()) return null
   const supportedFormat = backup?.format === 'srizony-postgresql-table-v1' || backup?.format === 'srizony-postgresql-table-v2'

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { assertDatabaseTargetsConfirmed } from './lib/db-target-safety.mjs'
 /**
  * Guarded full application-data reset for a dedicated Srizony test database.
  * This drops/recreates the public application schema and Drizzle migration schema,
@@ -15,6 +16,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const require = createRequire(import.meta.url)
 const { loadEnvConfig } = require('@next/env')
 loadEnvConfig(root)
+assertDatabaseTargetsConfirmed()
 
 const args = process.argv.slice(2)
 const has = (flag) => args.includes(flag)
@@ -167,14 +169,14 @@ function run(command, commandArgs, envOverrides = {}) {
   })
 }
 
-await run('npm', ['run', 'db:init'])
+await run('npm', ['run', 'db:init', '--', '--confirm-target', targetToken], { BACKUP_DATABASE_URL: '' })
 if (has('--seed')) {
-  await run('npm', ['run', 'db:seed'])
+  await run('npm', ['run', 'db:seed', '--', '--confirm-target', targetToken], { BACKUP_DATABASE_URL: '' })
   if (has('--restore-local')) {
     // These maintenance commands prefer BACKUP_DATABASE_URL when set. Force them
     // onto the exact DATABASE_URL target that was just reset, never the source backup.
-    await run('npm', ['run', 'db:restore:local', '--', '--replace-existing'], { BACKUP_DATABASE_URL: '' })
-    await run('npm', ['run', 'db:seed:registry'], { BACKUP_DATABASE_URL: '' })
+    await run('npm', ['run', 'db:restore:local', '--', '--confirm-target', targetToken, '--replace-existing'], { BACKUP_DATABASE_URL: '' })
+    await run('npm', ['run', 'db:seed:registry', '--', '--confirm-target', targetToken], { BACKUP_DATABASE_URL: '' })
     console.log('\nFull public-schema reset, migrations, canonical seed and curated local recovery-pack restore completed.')
   } else {
     console.log('\nFull public-schema reset, migrations and canonical Srizony seed completed.')

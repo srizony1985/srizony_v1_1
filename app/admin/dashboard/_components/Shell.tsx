@@ -153,7 +153,11 @@ function ShellContent({ userEmail, children }: { userEmail?: string; children: R
 
   useEffect(() => {
     let active = true
-    const refreshProviderHealth = () => {
+    let lastRefreshAt = 0
+    const refreshProviderHealth = (force = false) => {
+      if (!active || document.visibilityState !== 'visible') return
+      if (!force && Date.now() - lastRefreshAt < 5 * 60_000) return
+      lastRefreshAt = Date.now()
       void getAdminProviderHealth()
         .then((payload) => {
           if (active && ['neon-primary', 'google-drive-read-only', 'unavailable'].includes(payload.mode)) setProviderHealth(payload)
@@ -162,9 +166,18 @@ function ShellContent({ userEmail, children }: { userEmail?: string; children: R
           if (active) setProviderHealth({ mode: 'unavailable', note: 'Provider health check failed.' })
         })
     }
-    refreshProviderHealth()
-    const timer = window.setInterval(refreshProviderHealth, 60_000)
-    return () => { active = false; window.clearInterval(timer) }
+    refreshProviderHealth(true)
+    const timer = window.setInterval(() => refreshProviderHealth(), 5 * 60_000)
+    const onVisibilityChange = () => { if (document.visibilityState === 'visible') refreshProviderHealth(true) }
+    const onFocus = () => refreshProviderHealth(true)
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    window.addEventListener('focus', onFocus)
+    return () => {
+      active = false
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      window.removeEventListener('focus', onFocus)
+    }
   }, [])
 
   useEffect(() => {

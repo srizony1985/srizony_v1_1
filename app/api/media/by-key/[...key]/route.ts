@@ -100,7 +100,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ key
       'X-Content-Type-Options': 'nosniff',
       'X-Srizony-Data-Source': 'google-drive-snapshot',
       'X-Snapshot-Updated-At': backup.snapshotAt,
-      'Cache-Control': 'public, max-age=300, stale-while-revalidate=86400',
+      'Cache-Control': 'public, max-age=300, s-maxage=300, stale-while-revalidate=600',
     },
   })
 
@@ -115,7 +115,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ key
   if (bucket === getPublicAssetsBucket()) {
     return NextResponse.redirect(getPublicObjectUrl(objectKey, bucket), {
       status: 307,
-      headers: { 'Cache-Control': 'public, max-age=300, stale-while-revalidate=86400' },
+      headers: { 'Cache-Control': 'public, max-age=300, s-maxage=300, stale-while-revalidate=600' },
     })
   }
 
@@ -130,7 +130,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ key
     const headers = new Headers({
       'Content-Type': safeContentType(object.ContentType || media.contentType, objectKey),
       'X-Content-Type-Options': 'nosniff',
-      'Cache-Control': 'public, max-age=300, stale-while-revalidate=86400',
+      'Cache-Control': 'public, max-age=300, s-maxage=300, stale-while-revalidate=600',
     })
     const contentLength = object.ContentLength ?? media.sizeBytes
     if (typeof contentLength === 'number' && Number.isFinite(contentLength) && contentLength >= 0) {

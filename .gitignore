@@ -20,4 +20,5 @@ coverage/
 npm-debug.log*
 
 # Neon snapshots contain production records; keep generated exports out of Git.
-/drive-data/*.json
+/drive-data/**
+!/drive-data/README.md

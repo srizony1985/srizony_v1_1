@@ -1,11 +1,10 @@
-import type { ExternalValue, JsonValue } from '@/types/json'
+import type { JsonValue } from '@/types/json'
 import 'server-only'
-import { createHash, createPrivateKey, createSign, randomBytes } from 'node:crypto'
+import { createHash, createPrivateKey, createSign } from 'node:crypto'
 
 const TOKEN_URL = 'https://oauth2.googleapis.com/token'
 const DRIVE_API = 'https://www.googleapis.com/drive/v3'
-const UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3'
-const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive'
+const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.readonly'
 
 type ServiceAccount = { clientEmail: string; privateKey: string }
 let tokenCache: { token: string; expiresAt: number } | null = null
@@ -231,29 +230,5 @@ export async function readDriveJson<T = JsonValue>(name: string): Promise<T | nu
   return result?.value ?? null
 }
 
-export async function writeDriveJson(name: string, value: ExternalValue) {
-  const safeName = safeDriveName(name)
-  const existing = await findDriveJsonFile(safeName, true)
-  if (!existing) throw new Error(`Refusing to create "${safeName}". Pre-create the JSON file in the configured Drive folder and share it with the service account as Editor.`)
-  if (existing.capabilities?.canEdit === false) throw new Error(`The service account cannot edit "${safeName}". Grant Editor access to this file or its parent folder.`)
-  const boundary = `srizony_${cryptoRandomBoundary()}`
-  const metadata = { name: safeName, mimeType: 'application/json' }
-  const body = [
-    `--${boundary}`, 'Content-Type: application/json; charset=UTF-8', '', JSON.stringify(metadata),
-    `--${boundary}`, 'Content-Type: application/json; charset=UTF-8', '', JSON.stringify(value), `--${boundary}--`, '',
-  ].join('\r\n')
-  const endpoint = `${UPLOAD_API}/files/${encodeURIComponent(existing.id)}?uploadType=multipart&supportsAllDrives=true&fields=id,name,modifiedTime`
-  const response = await driveFetch(endpoint, { method: 'PATCH', headers: { 'Content-Type': `multipart/related; boundary=${boundary}` }, body })
-  driveJsonFileCache.delete(safeName)
-  return await response.json() as { id: string; name: string; modifiedTime?: string }
-}
 
-function safeDriveName(name: string) {
-  const safe = name.trim()
-  if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,119}\.json$/.test(safe)) throw new Error('Drive JSON filenames must be safe .json filenames.')
-  return safe
-}
 
-function cryptoRandomBoundary() {
-  return randomBytes(18).toString('hex')
-}

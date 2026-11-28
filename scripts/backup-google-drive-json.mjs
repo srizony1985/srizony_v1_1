@@ -1,9 +1,10 @@
+import { assertDatabaseTargetsConfirmed } from './lib/db-target-safety.mjs';
 import { Pool } from '@neondatabase/serverless';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { extname, relative, resolve, sep } from 'node:path';
 import { createRequire } from 'node:module';
-import { checkDriveJsonFolder, listDriveJsonFiles, readExistingDriveJson, writeExistingDriveJson, writeExistingDriveJsonText } from './lib/google-drive-json.mjs';
+import { checkDriveJsonFolder, listDriveJsonFiles, readExistingDriveJson, writeExistingDriveJson, createVersionedDriveJsonText } from './lib/google-drive-json.mjs';
 import { parsePostgresJson, stringifyPostgresJson, originalNumericValue } from './lib/postgres-json.mjs';
 import { allowedRemoteImageHosts, classifyImageSource, createBackupStorageKey, fetchApprovedRemoteImage } from './lib/media-source.mjs';
 
@@ -11,6 +12,7 @@ import { allowedRemoteImageHosts, classifyImageSource, createBackupStorageKey, f
 const require = createRequire(import.meta.url);
 const { loadEnvConfig } = require('@next/env');
 loadEnvConfig(process.cwd());
+assertDatabaseTargetsConfirmed();
 
 const databaseUrl = (process.env.BACKUP_DATABASE_URL || process.env.DATABASE_URL || '').trim();
 const excludedHotTables = new Set(['visitor_events', 'site_visitors', 'public_api_rate_limits', 'admin_login_attempts', 'job_public_rate_limits', 'enquiry_daily_limits']);
@@ -432,7 +434,7 @@ async function main() {
   try {
     if (listRequiredOnly) {
       const tables = await getTables({ includeHot: true });
-      process.stdout.write(['backup-manifest.json', ...tables.map((table) => `${table}.json`)].join('\n') + '\n');
+      process.stdout.write('backup-manifest.json\n');
       return;
     }
 
@@ -452,7 +454,7 @@ async function main() {
     }
 
     if (!localOnly) {
-      preflightExistingJsonFiles(listing, [...tables.map((item) => `${item.table}.json`), 'backup-manifest.json']);
+      preflightExistingJsonFiles(listing, ['backup-manifest.json']);
     }
 
     const oldManifest = localOnly ? null : await readExistingDriveJson('backup-manifest.json', listing);
@@ -498,10 +500,15 @@ async function main() {
       }
 
       const contentSha256 = createHash('sha256').update(jsonText).digest('hex');
+      const versionedName = `${item.table}.r${revision}.${contentSha256.slice(0, 12)}.json`;
       const uploaded = localOnly
-        ? { name: `${item.table}.json`, id: null, sizeBytes: jsonBytes, sha256: contentSha256 }
-        : await writeExistingDriveJsonText(`${item.table}.json`, jsonText, listing);
-      if (localOnly) await writeFile(resolve(outputDirectory, `${item.table}.json`), jsonText, 'utf8');
+        ? { name: versionedName, id: null, sizeBytes: jsonBytes, sha256: contentSha256, reused: false }
+        : await createVersionedDriveJsonText(versionedName, jsonText, listing);
+      if (localOnly) await writeFile(resolve(outputDirectory, versionedName), jsonText, { encoding: 'utf8', flag: 'wx' }).catch(async (error) => {
+        if (error?.code !== 'EEXIST') throw error;
+        const existingText = await readFile(resolve(outputDirectory, versionedName), 'utf8');
+        if (createHash('sha256').update(existingText).digest('hex') !== contentSha256) throw new Error(`Local versioned snapshot ${versionedName} exists with a different digest.`);
+      });
 
       const snapshotInfo = {
         table: item.table,
@@ -518,7 +525,7 @@ async function main() {
       };
       existingSnapshots.set(item.table, snapshotInfo);
       snapshots.push(snapshotInfo);
-      process.stdout.write(`${localOnly ? 'Exported' : 'Mirrored'} ${item.table}: ${rows.length} rows, ${uploaded.sizeBytes} bytes, ${schema.columns.length} columns${images.images ? `, ${images.images} Base64 images (${images.sources.objectStorage} object-storage, ${images.sources.projectPublic} project assets, ${images.sources.approvedRemote} approved remote)` : ''}\n`);
+      process.stdout.write(`${localOnly ? 'Exported' : 'Mirrored'} ${item.table}: ${rows.length} rows, ${uploaded.sizeBytes} bytes, ${schema.columns.length} columns${uploaded.reused ? ', reused unchanged version' : ''}${images.images ? `, ${images.images} Base64 images (${images.sources.objectStorage} object-storage, ${images.sources.projectPublic} project assets, ${images.sources.approvedRemote} approved remote)` : ''}\n`);
     }
 
     const siteKey = (process.env.CMS_SITE_KEY || 'default').trim().slice(0, 120) || 'default';

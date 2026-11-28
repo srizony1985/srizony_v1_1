@@ -410,8 +410,14 @@ export const API_REGISTRY: ApiEndpoint[] = [
   "description": "Public social links, published PDFs, staff and working locations"
  },
  {
+  "method": "GET",
+  "path": "/api/admin/website-essentials",
+  "access": "Admin / editor session",
+  "description": "Read full website essentials including unpublished staff drafts"
+ },
+ {
   "method": "PUT",
-  "path": "/api/website-essentials",
+  "path": "/api/admin/website-essentials",
   "access": "Admin / editor session",
   "description": "Update public social links, PDFs, staff directory and map locations"
  }

@@ -17,13 +17,13 @@
 - `google-drive-read-only`: Neon is unavailable and the Drive manifest contains at least one recent snapshot. CMS reads are available; writes remain disabled.
 - `unavailable`: no usable primary or Drive snapshot can be verified.
 
-The CMS header polls this state every 60 seconds. The database-status route uses the manifest index, not a full download of all table files. API read responses sourced from Drive include `X-Srizony-Data-Source: google-drive-snapshot` and snapshot timestamps where relevant.
+The CMS header polls this state every five minutes while the admin tab is visible, and refreshes on focus/visibility return. The database-status route uses the manifest index, not a full download of all table files. API read responses sourced from Drive include `X-Srizony-Data-Source: google-drive-snapshot` and snapshot timestamps where relevant.
 
 ## Drive setup
 
 1. Prefer a Google Shared Drive folder. Grant the service account Contributor/Content manager permissions and ensure it can read/update mirror files and create full archives.
 2. Configure `GOOGLE_DRIVE_FOLDER_ID` and one service-account credential option: `GOOGLE_SERVICE_ACCOUNT_JSON_BASE64`, `GOOGLE_SERVICE_ACCOUNT_JSON`, or the email/private-key pair.
-3. Pre-create the JSON mirror files listed by `npm run backup:google-drive:list` in that folder. The mirror job updates these files; it does not create missing table files.
+3. The runtime app authenticates with the Drive `drive.readonly` scope and requires only read/list access. The CLI JSON backup writer is separate and needs permission to create immutable, versioned table files and update `backup-manifest.json`; use a Shared Drive and grant the backup service account Contributor/Content manager access.
 4. Configure `DRIVE_READ_FALLBACK_MAX_AGE_HOURS=168` and `DRIVE_READ_FALLBACK_CACHE_MS=180000` (or a stricter freshness/cache window based on your outage policy).
 5. Configure a secure emergency admin with `CMS_ADMIN_USERS_JSON` and `CMS_SESSION_SECRET`. Keep the credential only in the hosting secret store.
 6. Run `npm run backup:google-drive:full` from an environment with a direct PostgreSQL connection and confirm the manifest/table timestamps update.

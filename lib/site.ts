@@ -1,4 +1,5 @@
 import type { DatabaseRow, ExternalRecord, ExternalValue, JsonObject, JsonValue } from '@/types/json'
+import { cache } from 'react'
 import { sql } from 'drizzle-orm'
 import { revalidatePath, revalidateTag, unstable_cache } from 'next/cache'
 import { contentData, systemData, donationInfo, SDGsteps } from '@/lib/cms/fallback-gateway'
@@ -10,12 +11,11 @@ import { readCmsSettingValue } from '@/lib/cms/settings-store'
 import type { Bilingual, HeroData, IconName, IllustrationName, NavGroup, NavItem, PageData } from '@/types/entityType'
 import type { CmsPageIndexEntry, PublicGlobal, PublicSiteSnapshot } from '@/types/site'
 import { CONTENT_COLLECTION_ROUTES, type ContentComponent } from '@/lib/cms/components'
-import { canonicalizeCmsRoute, LEGACY_ROUTE_ALIASES } from '@/lib/cms/routes'
+import { canonicalizeCmsRoute, isNavigationPagePath, LEGACY_ROUTE_ALIASES } from '@/lib/cms/routes'
 import { getPublishedFeed, getPublishedFieldNews, getPublishedContentDetailPage } from '@/lib/cms/content'
 import { validatePageComponentLayers } from '@/lib/cms/component-policy'
 import { supportsLocationMap } from '@/lib/cms/locationMap'
 import { parseRenderedComponents } from '@/lib/cms/rendered-components'
-import { ensureNavigationTypographySchema } from '@/lib/cms/ensureSchema'
 import { normalizeCmsTypography } from '@/lib/cms/typography'
 import { DEFAULT_JOB_APPLICATION_PROCESS, normalizeJobApplicationProcessConfig } from '@/lib/jobApplicationProcess'
 
@@ -222,7 +222,7 @@ async function readPublicDocumentsCached(slug: string) {
 const cachedPublicDocuments = unstable_cache(
   async (slug: string) => readPublicDocumentsCached(slug),
   ['srizony-public-site-v3-home-references'],
-  { revalidate: 60, tags: ['site-content', 'job-application-process'] },
+  { revalidate: 3600, tags: ['site-content', 'job-application-process'] },
 )
 
 // Keep the navigation API lightweight: it needs only the menu tree plus the
@@ -233,7 +233,7 @@ const cachedPublicGlobalDocument = unstable_cache(
     return { global: documents.get('site-global') ?? null, ui: documents.get('ui') ?? null }
   },
   ['srizony-public-global-document-v1'],
-  { revalidate: 60, tags: ['site-content', 'job-application-process'] },
+  { revalidate: 3600, tags: ['site-content', 'job-application-process'] },
 )
 
 async function getCmsNavigationUncached(): Promise<{ primaryNav: NavItem[]; navGroups: NavGroup[] }> {
@@ -262,9 +262,8 @@ async function getCmsNavigationUncached(): Promise<{ primaryNav: NavItem[]; navG
     console.error('[site-failover] Neon is not configured; serving read-only Google Drive navigation mirror.')
   } else {
     try {
-      // Migration 0021 adds this optional display column. Repair it before the
-      // query so an older deployed Neon schema cannot crash the public layout.
-      await ensureNavigationTypographySchema()
+      // The committed migration owns this schema. Read requests must not run
+      // schema introspection/repair work; deploy migrations before the app code.
       const result = await withDbRetry(() => database.execute(sql`
         SELECT i.id AS item_id, i.parent_id, i.label_en, i.label_bn, i.href, i.featured, i.sort_order,
                i.menu_type, i.content_types, i.is_visible, i.typography, p.status AS page_status
@@ -315,7 +314,7 @@ async function getCmsNavigationUncached(): Promise<{ primaryNav: NavItem[]; navG
 const cachedCmsNavigation = unstable_cache(
   async () => getCmsNavigationUncached(),
   ['srizony-cms-navigation-v2'],
-  { revalidate: 60, tags: ['site-navigation', 'site-content'] },
+  { revalidate: 3600, tags: ['site-navigation', 'site-content'] },
 )
 
 async function getCmsNavigation() {
@@ -561,20 +560,29 @@ function normalizeGlobal(value: ExternalValue): PublicGlobal | null {
   } as unknown as PublicGlobal
 }
 
+function getFallbackSdgSteps() {
+  return SDGsteps.map((step) => {
+    const sanitizedStep = { ...step }
+    Reflect.deleteProperty(sanitizedStep, 'Icon')
+    return sanitizedStep
+  })
+}
+
 async function getDatabaseSdgSteps() {
-  if (!db) return []
+  if (!db) return getFallbackSdgSteps()
   try {
     const result = await withDbRetry(() => db!.execute(sql`SELECT id, number_value, en, bn, en_text, bn_text FROM sdg_steps ORDER BY sort_order ASC, id ASC`))
-    return (result.rows as DatabaseRow[]).map((row) => ({
+    const rows = (result.rows as DatabaseRow[]).map((row) => ({
       n: String(row.number_value ?? row.id),
       en: String(row.en ?? ''),
       bn: String(row.bn ?? row.en ?? ''),
       enText: String(row.en_text ?? ''),
       bnText: String(row.bn_text ?? row.en_text ?? ''),
     }))
+    return rows.length ? rows : getFallbackSdgSteps()
   } catch (error) {
-    console.error('Could not load SDG content from PostgreSQL', error)
-    return []
+    console.error('Could not load SDG content from PostgreSQL; using the bundled SDG fallback.', error)
+    return getFallbackSdgSteps()
   }
 }
 
@@ -1254,11 +1262,45 @@ async function getPublicSiteSnapshotUncached(path = '/'): Promise<PublicSiteSnap
 const cachedPublicSiteSnapshot = unstable_cache(
   async (path: string) => getPublicSiteSnapshotUncached(path),
   ['srizony-public-site-snapshot-v4'],
-  { revalidate: 60, tags: ['site-content', 'job-application-process'] },
+  { revalidate: 3600, tags: ['site-content', 'job-application-process'] },
 )
 
+// Metadata generation, the root layout and the page component can ask for the
+// same snapshot during one render. React cache deduplicates that work per request.
+const getRequestCachedPublicSiteSnapshot = cache(async (requestedPath: string): Promise<PublicSiteSnapshot> => {
+  const canonicalPath = resolvePagePath(requestedPath)
+  const [navigation, builtInPages] = await Promise.all([getCmsNavigation(), Promise.resolve(getBuiltInPages())])
+  const publicPaths = new Set<string>(['/'])
+  const addNavigationPaths = (items: NavItem[]) => {
+    for (const item of items) {
+      if (item.menuType !== 'external' && item.href.startsWith('/')) publicPaths.add(resolvePagePath(item.href))
+      if (item.children?.length) addNavigationPaths(item.children)
+    }
+  }
+  addNavigationPaths(navigation.primaryNav)
+  const isCollectionDetail = CONTENT_COLLECTION_ROUTES.some((route) => canonicalPath.startsWith(`${route.slug}/`))
+  const isKnownPath = publicPaths.has(canonicalPath)
+    || builtInPages.some((page) => resolvePagePath(page.slug) === canonicalPath)
+    || isCollectionDetail
+
+  // Reject arbitrary bot probes before loading full documents, collections,
+  // global settings, SDG data, footer and other snapshot dependencies.
+  if (!isKnownPath) {
+    return { global: getFallbackGlobal(), page: null, canonicalSlug: canonicalPath, notFound: true, updatedAt: null }
+  }
+  const snapshot = await cachedPublicSiteSnapshot(canonicalPath)
+  // Keep public route visibility enforcement in the shared snapshot/API path so
+  // the dynamic route component does not load the page a second time just to
+  // decide whether it should render. Content detail routes remain accessible.
+  if (!snapshot.notFound && snapshot.page && !snapshot.page.contentComponent
+    && !isNavigationPagePath(canonicalPath, snapshot.global as unknown as ExternalValue)) {
+    return { ...snapshot, page: null, notFound: true }
+  }
+  return snapshot
+})
+
 export async function getPublicSiteSnapshot(path = '/') {
-  return cachedPublicSiteSnapshot(resolvePagePath(path))
+  return getRequestCachedPublicSiteSnapshot(path)
 }
 
 /**

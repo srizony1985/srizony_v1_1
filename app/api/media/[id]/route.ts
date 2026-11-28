@@ -103,7 +103,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       'X-Content-Type-Options': 'nosniff',
       'X-Srizony-Data-Source': 'google-drive-snapshot',
       'X-Snapshot-Updated-At': backup.snapshotAt,
-      'Cache-Control': publicMedia ? 'public, max-age=300, stale-while-revalidate=86400' : 'private, no-store',
+      'Cache-Control': publicMedia ? 'public, max-age=300, s-maxage=300, stale-while-revalidate=600' : 'private, no-store',
     })
     return new Response(new Uint8Array(backup.data), { status: 200, headers })
   }
@@ -123,7 +123,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       const publicUrl = getPublicObjectUrl(key, bucket)
       return NextResponse.redirect(publicUrl, {
         status: 307,
-        headers: { 'Cache-Control': 'public, max-age=300, stale-while-revalidate=86400' },
+        headers: { 'Cache-Control': 'public, max-age=300, s-maxage=300, stale-while-revalidate=600' },
       })
     } catch (error) {
       console.error('Public media URL could not be created', { mediaId: numericId, error })
@@ -144,7 +144,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     headers.set('Content-Type', safeContentType(object.ContentType || media.contentType, key))
     headers.set('X-Content-Type-Options', 'nosniff')
     headers.set('Cache-Control', publicMedia
-      ? 'public, max-age=300, stale-while-revalidate=86400'
+      ? 'public, max-age=300, s-maxage=300, stale-while-revalidate=600'
       : 'private, no-store')
     const contentLength = object.ContentLength ?? media.sizeBytes
     if (typeof contentLength === 'number' && Number.isFinite(contentLength) && contentLength >= 0) {

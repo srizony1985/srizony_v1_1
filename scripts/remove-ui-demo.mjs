@@ -1,9 +1,11 @@
 #!/usr/bin/env node
+import { assertDatabaseTargetsConfirmed } from './lib/db-target-safety.mjs'
 import { createRequire } from 'node:module'
 import { Client } from 'pg'
 const require = createRequire(import.meta.url)
 const { loadEnvConfig } = require('@next/env')
 loadEnvConfig(process.cwd())
+assertDatabaseTargetsConfirmed()
 
 async function main() {
   if (process.env.NODE_ENV === 'production') throw new Error('Refusing to remove demo content in production.')

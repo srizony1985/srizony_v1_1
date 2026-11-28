@@ -20,6 +20,17 @@ async function main() {
   if (process.env.NODE_ENV === 'production') throw new Error('Refusing to upload UI demo content while NODE_ENV=production.')
   if (process.env.ALLOW_UI_DEMO_SEED !== 'YES_DEMO_ONLY') throw new Error('Set ALLOW_UI_DEMO_SEED=YES_DEMO_ONLY to confirm this is a local or staging preview.')
   const url = new URL(baseUrl)
+  if (url.username || url.password) throw new Error('CMS_API_BASE_URL must not contain embedded credentials.')
+  const targetToken = url.host.toLowerCase()
+  console.log(`CMS API target: ${url.origin}`)
+  console.log(`  Confirm : ${targetToken}`)
+  const args = process.argv.slice(2)
+  const confirmations = new Set()
+  for (let index = 0; index < args.length; index += 1) {
+    if (args[index] === '--confirm-target' && args[index + 1]) confirmations.add(args[++index].toLowerCase())
+    else if (args[index].startsWith('--confirm-target=')) confirmations.add(args[index].slice('--confirm-target='.length).toLowerCase())
+  }
+  if (!confirmations.has(targetToken)) throw new Error(`API write blocked. Verify the host above, then pass --confirm-target "${targetToken}".`)
   if (!['localhost', '127.0.0.1', '::1'].includes(url.hostname) && process.env.ALLOW_REMOTE_DEMO_API !== 'YES_REMOTE_DEMO') {
     throw new Error('Remote API uploads are disabled by default. For a staging site only, set ALLOW_REMOTE_DEMO_API=YES_REMOTE_DEMO and verify the API URL.')
   }

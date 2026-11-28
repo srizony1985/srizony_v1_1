@@ -15,7 +15,7 @@ export async function GET(request: Request) {
       : { ok: true, ...snapshot }
     return NextResponse.json(payload, {
       headers: {
-        'Cache-Control': 'no-store, max-age=0',
+        'Cache-Control': 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400',
       },
     })
   } catch (error) {

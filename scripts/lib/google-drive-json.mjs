@@ -145,6 +145,70 @@ async function uploadChunk(uploadUrl, bytes, offset, total) {
   throw lastError instanceof Error ? lastError : new Error('Google Drive upload failed after retries.');
 }
 
+/**
+ * Create a new immutable/versioned JSON snapshot inside the configured folder.
+ * If the exact version already exists with the same digest, reuse it without
+ * downloading or uploading the file again.
+ */
+export async function createVersionedDriveJsonText(name, jsonText, cachedListing) {
+  const safeName = safeJsonName(name)
+  const listing = cachedListing || await listDriveJsonFiles()
+  const bytes = Buffer.from(String(jsonText), 'utf8')
+  try { JSON.parse(bytes.toString('utf8')) } catch { throw new Error(`Refusing to upload invalid JSON to \"${safeName}\".`) }
+  const sha256 = createHash('sha256').update(bytes).digest('hex')
+  const md5 = createHash('md5').update(bytes).digest('hex')
+  const matches = listing.files.filter((file) => file.name === safeName)
+  if (matches.length > 1) throw new Error(`Found duplicate Drive files named \"${safeName}\".`)
+  if (matches.length === 1) {
+    const existing = matches[0]
+    if (existing.mimeType === 'application/vnd.google-apps.folder' || existing.mimeType?.startsWith('application/vnd.google-apps.')) throw new Error(`\"${safeName}\" is not a normal JSON file.`)
+    if (String(existing.appProperties?.sha256 || '').toLowerCase() !== sha256) throw new Error(`Versioned file \"${safeName}\" already exists with a different SHA-256. Refusing to overwrite an immutable snapshot.`)
+    return { id: existing.id, name: existing.name, sizeBytes: bytes.byteLength, sha256, md5: existing.md5Checksum || md5, modifiedTime: existing.modifiedTime, webViewLink: existing.webViewLink, reused: true }
+  }
+  if (listing.folder?.capabilities?.canAddChildren === false) throw new Error('The Drive service account cannot create child files. Grant Contributor/Content manager access or preconfigure create permission for versioned snapshots.')
+
+  const token = await accessToken()
+  const metadata = {
+    name: safeName,
+    parents: [folderId()],
+    mimeType: 'application/json',
+    description: `Immutable Srizony Foundation JSON snapshot. SHA-256: ${sha256}`,
+    appProperties: { application: 'srizony-foundation', backupType: 'json-table', sha256 },
+  }
+  const fields = 'id,name,mimeType,modifiedTime,size,md5Checksum,webViewLink,appProperties'
+  let uploaded
+  if (bytes.byteLength <= SIMPLE_UPLOAD_LIMIT) {
+    const boundary = `sf_json_${Math.random().toString(16).slice(2)}`
+    const preamble = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n`
+    const suffix = `\r\n--${boundary}--`
+    uploaded = await (await request(`${UPLOAD_API}/files?uploadType=multipart&supportsAllDrives=true&fields=${encodeURIComponent(fields)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
+      body: Buffer.concat([Buffer.from(preamble), bytes, Buffer.from(suffix)]),
+    })).json()
+  } else {
+    const start = await request(`${UPLOAD_API}/files?uploadType=resumable&supportsAllDrives=true&fields=${encodeURIComponent(fields)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': 'application/json', 'X-Upload-Content-Length': String(bytes.byteLength) },
+      body: JSON.stringify(metadata),
+    })
+    const uploadUrl = start.headers.get('location')
+    if (!uploadUrl) throw new Error(`Google Drive did not return a resumable session for \"${safeName}\".`)
+    let offset = 0
+    while (offset < bytes.byteLength) {
+      const chunk = bytes.subarray(offset, Math.min(offset + CHUNK_SIZE, bytes.byteLength))
+      const result = await uploadChunk(uploadUrl, chunk, offset, bytes.byteLength)
+      if (result.done) uploaded = result.done
+      if (!result.done && result.nextOffset <= offset) throw new Error(`Google Drive made no upload progress for \"${safeName}\" at byte ${offset}.`)
+      offset = result.nextOffset
+    }
+  }
+  if (!uploaded?.id) throw new Error(`Google Drive did not confirm creation of \"${safeName}\".`)
+  if (Number(uploaded.size) !== bytes.byteLength) throw new Error(`Drive size verification failed for \"${safeName}\" (expected ${bytes.byteLength}, got ${uploaded.size}).`)
+  if (uploaded.md5Checksum && uploaded.md5Checksum.toLowerCase() !== md5) throw new Error(`Drive MD5 verification failed for \"${safeName}\".`)
+  return { id: uploaded.id, name: uploaded.name, sizeBytes: bytes.byteLength, sha256, md5, modifiedTime: uploaded.modifiedTime, webViewLink: uploaded.webViewLink, reused: false }
+}
+
 /** Replace the contents of one pre-created JSON file; this function never creates files. */
 export async function writeExistingDriveJson(name, value, cachedListing) {
   return writeExistingDriveJsonText(name, `${JSON.stringify(value)}\n`, cachedListing)

@@ -21,7 +21,7 @@ test('a saved CMS homepage is authoritative: deleted sections and empty content 
   assert.doesNotMatch(seed, /requiredKeys = new Set/)
   assert.doesNotMatch(seed, /mergeUniqueItems/)
   assert.match(seed, /sections: current\.sections/)
-  assert.match(api, /'Cache-Control': 'no-store, max-age=0'/)
+  assert.match(api, /s-maxage=3600, stale-while-revalidate=86400/)
   assert.doesNotMatch(site, /else if \(entries\.length\) sections\.push\(/)
 })
 
@@ -54,7 +54,12 @@ test('blank portfolio MVV fields cannot hide or erase the homepage MVV cards', (
 
 test('an empty saved website-essentials locations list falls back to the configured branch directory', () => {
   const api = read('app/api/website-essentials/route.ts')
-  assert.match(api, /locations: normalizedEssentials\.locations\.length \? normalizedEssentials\.locations : BRANCHES/)
+  const adminApi = read('app/api/admin/website-essentials/route.ts')
+  assert.match(api, /locations: normalized\.locations\.length \? normalized\.locations : BRANCHES/)
+  assert.match(api, /staff: normalized\.staff\.filter\(\(person\) => person\.published\)/)
+  assert.match(adminApi, /requireAdmin\('admin', 'editor'\)/)
+  assert.match(adminApi, /data: essentials/)
+  assert.match(adminApi, /private, no-store/)
 })
 
 

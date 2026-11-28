@@ -30,17 +30,17 @@ export type DatabaseExportError = { error?: string }
 
 /** Read normalized website essentials and its explicit configured-state response header. */
 export function getWebsiteEssentials(): Promise<WebsiteEssentialsResponse> {
-  return fetch('/api/website-essentials', { cache: 'no-store', credentials: 'same-origin' })
+  return fetch('/api/admin/website-essentials', { cache: 'no-store', credentials: 'same-origin' })
     .then((response) => {
       if (!response.ok) throw new Error('Unable to load website settings.')
       const configured = response.headers.get('X-Website-Essentials-Configured') === 'true'
-      return response.json().then((data: WebsiteEssentials) => ({ data, configured }))
+      return response.json().then((payload: { data: WebsiteEssentials }) => ({ data: payload.data, configured }))
     })
 }
 
 /** Persist the full website essentials document through the authenticated admin route. */
 export function saveWebsiteEssentials(value: ExternalValue): Promise<{ ok?: boolean; data?: WebsiteEssentials }> {
-  return adminRequest<{ ok?: boolean; data?: WebsiteEssentials }>('/api/website-essentials', {
+  return adminRequest<{ ok?: boolean; data?: WebsiteEssentials }>('/api/admin/website-essentials', {
     method: 'PUT', json: value,
   }, 'Could not save website essentials.')
 }

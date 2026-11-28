@@ -9,7 +9,7 @@ import {
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
-const headers = { 'Cache-Control': 'no-store, no-cache, must-revalidate' }
+const headers = { 'Cache-Control': 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400' }
 
 export async function GET() {
   try {

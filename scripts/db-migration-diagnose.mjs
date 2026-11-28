@@ -3,10 +3,12 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { Client } from 'pg';
+import { assertDatabaseTargetsConfirmed } from './lib/db-target-safety.mjs';
 
 const require = createRequire(import.meta.url);
 const { loadEnvConfig } = require('@next/env');
 loadEnvConfig(process.cwd());
+assertDatabaseTargetsConfirmed();
 
 const root = process.cwd();
 const databaseUrl = process.env.DATABASE_URL?.trim();

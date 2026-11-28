@@ -1,6 +1,6 @@
 # Local data ZIP recovery report
 
-Source: uploaded `drive-data.zip` (dated 2026-11-09).
+Source: the uploaded project archive contained a local `drive-data.zip` dated 2026-11-09. This report documents the source data review; the raw archive and extracted quarantine files have been removed from the cleaned project copy.
 
 ## Summary
 
@@ -26,7 +26,7 @@ Source: uploaded `drive-data.zip` (dated 2026-11-09).
 | `hero_stats` | 5 | RESTORE_WITH_DEFAULT | String IDs retained; sort order reindexed. |
 | `admin_audit_log` | 480 | RESTORE_WITH_LOSS | Audit history retained; numeric metadata placeholders set to JSON null. |
 
-## Deliberately quarantined (not imported)
+## Excluded from the cleaned project (not imported)
 
 | Source table/file | Rows | Reason |
 |---|---:|---|
@@ -39,14 +39,14 @@ Source: uploaded `drive-data.zip` (dated 2026-11-09).
 | `admin_login_attempts` | 10 | Transient security lockout state; intentionally reset. |
 | `auth_email_challenges` | 2 | One-time verification challenges are expired/unsafe to restore. |
 | `job_public_rate_limits` | 8 | Transient abuse/rate-limit state; intentionally reset. |
-| `job_applications` | 7 | Required job_id values are irrecoverable and must reference regenerated cms_content_items IDs; retained in quarantine. |
-| `job_resume_uploads` | 7 | Required media_id values are irrecoverable and source has no media snapshot; retained in quarantine. |
+| `job_applications` | 7 | Required job_id values are irrecoverable and must reference regenerated cms_content_items IDs; excluded from the cleaned project. |
+| `job_resume_uploads` | 7 | Required media_id values are irrecoverable and source has no media snapshot; excluded from the cleaned project. |
 | `hero_images` | 6 | Legacy table; image_url values are empty. |
 | `contact_locations` | 15 | Legacy rows depend on missing sections/section IDs. The 14 footprint locations are already represented in contact_footprint; the head-office record is preserved in contact_info. |
 | `contact_sections` | 1 | Requires a missing sections parent. Main address/email and phone values are already preserved in contact_info and contact_phones. |
 | `hero_slides image refs` | 12 | Recovered separately by matching exact slide href to cms_content_items image_src. |
 | `content_entries / content_entry_bodies / content_entry_tags` | 124 | Legacy duplicate content model; content_entry_id/image_id links are unrecoverable. 53 of 54 legacy slugs overlap with cms_content_items, which is imported. |
-| `sections and section child datasets` | — | The ZIP has no sections.json, pages.json, nav_items.json, nav_groups.json or media_items.json. Child tables requiring section_id or media references are retained in quarantine. |
+| `sections and section child datasets` | — | The ZIP has no sections.json, pages.json, nav_items.json, nav_groups.json or media_items.json. Child tables requiring section_id or media references are excluded from the cleaned project. |
 | `empty operational snapshots` | 0 | Empty tables are not in the manifest and therefore will not delete or overwrite newly initialized tables. |
 
 ## Structural recovery decisions
@@ -61,16 +61,16 @@ Source: uploaded `drive-data.zip` (dated 2026-11-09).
 
 ## Restore safety
 
-- The original uploaded archive and all 46 original files are preserved under `drive-data/legacy-quarantine/`.
-- The root `backup-manifest.json` lists only the curated, structurally importable snapshots.
+- The original uploaded archive and all 46 original files were present in the input ZIP under `drive-data/legacy-quarantine/`; the quarantine directory and its ZIP/JSON contents were removed from the cleaned project copy. No raw snapshot is included in the output archive.
+- The input archive had no root `backup-manifest.json`; the ten-row curated import set was only present inside the quarantined archive, so it is not available as a local restore pack in the cleaned output.
 - The updated restore command validates file checksums, schema digests, row counts, required/unknown columns and leftover lossless markers before changing data.
 - By default, restore refuses to replace a nonempty target table. Use `--replace-existing` only after taking a separate backup.
 - No Neon data has been changed by preparing this recovery pack.
 
 ## After restoring
 
-1. Run `npm run db:restore:local` against the already migrated database.
+1. Recreate a trusted, current local snapshot only after verifying the displayed database target; do not attempt `npm run db:restore:local` from this cleaned archive because it intentionally contains no local table snapshots.
 2. Run `npm run db:seed:registry` to populate CMS component/field definitions only (no page/content seeding).
 3. Configure a new verified admin account; do not reuse a historical hash from `cms_users.json`.
 4. Verify content feeds, hero, media library and contact information in the CMS.
-5. Keep the quarantined legacy files until the remaining section/body/job records can be manually mapped from a better source.
+5. Recover any still-needed legacy data only from approved restricted backup storage; do not restore historical authentication hashes or unrecoverable job/media foreign-key records.

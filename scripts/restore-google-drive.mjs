@@ -12,6 +12,7 @@ import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { downloadDriveBackup } from './lib/google-drive.mjs';
+import { assertDatabaseTargetsConfirmed } from './lib/db-target-safety.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -73,6 +74,7 @@ function safeArchiveEntries(entries) {
 
 async function main() {
   loadEnvFile('.env.local'); loadEnvFile('.env');
+  assertDatabaseTargetsConfirmed();
   const args = argsMap(process.argv.slice(2));
   const fileId = args.get('file-id') || process.env.RESTORE_FILE_ID || '';
   const confirmation = args.get('confirm') || process.env.CONFIRM_RESTORE || '';

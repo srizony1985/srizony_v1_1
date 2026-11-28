@@ -8,6 +8,15 @@ setDefaultResultOrder('ipv4first')
 
 import { neon } from '@neondatabase/serverless'
 import { drizzle } from 'drizzle-orm/neon-http'
+import { assertDatabaseTargetsConfirmed } from '@/lib/db-target-safety'
+
+
+const databaseWritingCliEntries = new Set([
+  'seed-structural.ts', 'repair-cms.ts', 'reset-cms-content.ts', 'reset-content-details.ts',
+  'migrate-public-media.ts', 'seed-demo-preview.ts', 'remove-demo-preview.ts',
+])
+const databaseCliEntry = (process.argv[1] || '').replaceAll('\\', '/').split('/').pop() || ''
+if (databaseWritingCliEntries.has(databaseCliEntry)) assertDatabaseTargetsConfirmed()
 
 const url = process.env.DATABASE_URL?.trim()
 
@@ -24,7 +33,7 @@ export function isTransientDatabaseError(error: unknown): boolean {
       seen.add(current)
     }
     const message = current instanceof Error ? current.message : typeof current === 'string' ? current : ''
-    if (/fetch failed|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|ENETUNREACH|UND_ERR|socket|network|connection (?:terminated|closed|refused|timed out)|server closed the connection|quota (?:exceeded|exhausted)|compute (?:time|quota|limit)|resource exhaustion|too many requests|rate limit|usage limit|credit limit|(?:compute|project|database).*(?:quota|limit|suspend|disabled)|exceeded.*(?:limit|quota)/i.test(message)) {
+    if (/circuit breaker is open|fetch failed|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|ENETUNREACH|UND_ERR|socket|network|connection (?:terminated|closed|refused|timed out)|server closed the connection|quota (?:exceeded|exhausted)|compute (?:time|quota|limit)|resource exhaustion|too many requests|rate limit|usage limit|credit limit|(?:compute|project|database).*(?:quota|limit|suspend|disabled)|exceeded.*(?:limit|quota)/i.test(message)) {
       return true
     }
     if (typeof current === 'object' && current !== null) {
@@ -41,18 +50,60 @@ export function isTransientDatabaseError(error: unknown): boolean {
   return false
 }
 
-export async function withDbRetry<T>(operation: () => Promise<T>, retries = 0): Promise<T> {
-  let lastError: unknown
+let consecutiveTransientFailures = 0
+let circuitOpenUntil = 0
+let halfOpenProbeInFlight = false
 
-  for (let attempt = 0; attempt <= retries; attempt += 1) {
-    try {
-      return await operation()
-    } catch (error) {
-      lastError = error
-      if (attempt >= retries || !isTransientDatabaseError(error)) throw error
-      await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)))
-    }
+class NeonCircuitOpenError extends Error {
+  constructor() {
+    super('Neon circuit breaker is open after repeated transient failures; the request should use the configured fallback.')
+    this.name = 'NeonCircuitOpenError'
   }
+}
 
-  throw lastError instanceof Error ? lastError : new Error('Database request failed.')
+function isSafePreConnectionRetry(error: unknown): boolean {
+  const seen = new Set<object>()
+  let current: unknown = error
+  while (current && typeof current === 'object' && !seen.has(current)) {
+    seen.add(current)
+    const detail = current as { code?: unknown; cause?: unknown; message?: unknown }
+    const message = current instanceof Error ? current.message : String(detail.message || '')
+    const code = String(detail.code || '')
+    if (/^(?:ECONNREFUSED|EAI_AGAIN|ENETUNREACH|ENOTFOUND)$/.test(code) || /\b(?:ECONNREFUSED|EAI_AGAIN|ENETUNREACH|ENOTFOUND)\b/i.test(message)) return true
+    current = detail.cause
+  }
+  return false
+}
+
+export async function withDbRetry<T>(operation: () => Promise<T>, retries = 1): Promise<T> {
+  const now = Date.now()
+  if (circuitOpenUntil > now) throw new NeonCircuitOpenError()
+  const halfOpen = circuitOpenUntil > 0
+  if (halfOpen && halfOpenProbeInFlight) throw new NeonCircuitOpenError()
+  if (halfOpen) halfOpenProbeInFlight = true
+
+  try {
+    let lastError: unknown
+    for (let attempt = 0; attempt <= Math.max(0, retries); attempt += 1) {
+      try {
+        const result = await operation()
+        consecutiveTransientFailures = 0
+        circuitOpenUntil = 0
+        return result
+      } catch (error) {
+        lastError = error
+        if (isTransientDatabaseError(error)) {
+          consecutiveTransientFailures += 1
+          if (consecutiveTransientFailures >= 3 || halfOpen) circuitOpenUntil = Date.now() + 30_000
+        }
+        // Retry only clear connection-establishment failures. Do not replay a
+        // write after ambiguous resets/timeouts where the server may have committed it.
+        if (attempt >= retries || !isSafePreConnectionRetry(error)) throw error
+        await new Promise((resolve) => setTimeout(resolve, 200 * (attempt + 1)))
+      }
+    }
+    throw lastError instanceof Error ? lastError : new Error('Database request failed.')
+  } finally {
+    if (halfOpen) halfOpenProbeInFlight = false
+  }
 }
